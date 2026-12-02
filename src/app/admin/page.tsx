@@ -77,38 +77,32 @@ export default function AdminPage() {
   const loadData = async () => {
     setLoading(true)
     try {
-      const statsRes = await fetch('/api/admin/stats')
+      const [statsRes, propRes, enqRes, appRes] = await Promise.all([
+        fetch('/api/admin/stats'),
+        fetch('/api/properties?limit=50&status='),
+        fetch('/api/enquiries'),
+        fetch('/api/appointments'),
+      ])
+
       if (statsRes.status === 401) {
         router.push('/admin/login')
         return
       }
 
-      if (statsRes.ok) {
-        const data = await statsRes.json()
-        setMetrics(data.metrics || metrics)
-        setActivityLogs(data.recentLogs || [])
-      }
+      const [statsData, propData, enqData, appData] = await Promise.all([
+        statsRes.ok ? statsRes.json() : null,
+        propRes.ok ? propRes.json() : null,
+        enqRes.ok ? enqRes.json() : null,
+        appRes.ok ? appRes.json() : null,
+      ])
 
-      // Fetch all properties
-      const propRes = await fetch('/api/properties?limit=50&status=')
-      if (propRes.ok) {
-        const data = await propRes.json()
-        setProperties(data.properties || [])
+      if (statsData) {
+        setMetrics(statsData.metrics || metrics)
+        setActivityLogs(statsData.recentLogs || [])
       }
-
-      // Fetch enquiries
-      const enqRes = await fetch('/api/enquiries')
-      if (enqRes.ok) {
-        const data = await enqRes.json()
-        setEnquiries(data.enquiries || [])
-      }
-
-      // Fetch appointments
-      const appRes = await fetch('/api/appointments')
-      if (appRes.ok) {
-        const data = await appRes.json()
-        setAppointments(data.appointments || [])
-      }
+      if (propData) setProperties(propData.properties || [])
+      if (enqData) setEnquiries(enqData.enquiries || [])
+      if (appData) setAppointments(appData.appointments || [])
     } catch (e) {
       console.error(e)
     } finally {

@@ -52,8 +52,10 @@ export function HeroSection() {
       {/* Background Photography with Minimal Subtle Monochrome Gradient Overlay */}
       <div className="absolute inset-0 z-0">
         <img
-          src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=2200&q=85"
+          src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&q=75&fm=webp"
           alt="Luxury Architecture"
+          decoding="async"
+          fetchPriority="high"
           className="w-full h-full object-cover object-center"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/50 to-black/35" />

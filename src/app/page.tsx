@@ -1,6 +1,8 @@
 import React from 'react'
 import Link from 'next/link'
+import { unstable_cache } from 'next/cache'
 import { prisma } from '@/lib/prisma'
+import { optimizeImageUrl } from '@/lib/image'
 import { HeroSection } from '@/components/home/HeroSection'
 import { PropertyCard } from '@/components/property/PropertyCard'
 import {
@@ -15,11 +17,87 @@ import {
   Headphones,
 } from 'lucide-react'
 
-export const revalidate = 0 // Dynamic data from real db
+export const revalidate = 0 // Dynamic rendering at runtime; DB queries cached 60s via unstable_cache
+
+const getHomePageData = unstable_cache(
+  async () => {
+    const [
+      featuredProps,
+      categories,
+      popularLocations,
+      newlyListedProps,
+      luxuryProps,
+      commercialProps,
+      agents,
+      testimonials,
+      blogs,
+    ] = await Promise.all([
+      prisma.property.findMany({
+        where: { status: 'approved', isFeatured: true },
+        take: 6,
+        orderBy: { createdAt: 'desc' },
+        include: { images: true, category: true },
+      }),
+      prisma.propertyCategory.findMany({
+        take: 6,
+        include: { _count: { select: { properties: true } } },
+      }),
+      prisma.location.findMany({
+        where: { isPopular: true },
+        take: 6,
+        include: { _count: { select: { properties: true } } },
+      }),
+      prisma.property.findMany({
+        where: { status: 'approved' },
+        take: 4,
+        orderBy: { createdAt: 'desc' },
+        include: { images: true },
+      }),
+      prisma.property.findMany({
+        where: { status: 'approved', isLuxury: true },
+        take: 4,
+        orderBy: { price: 'desc' },
+        include: { images: true },
+      }),
+      prisma.property.findMany({
+        where: { status: 'approved', isCommercial: true },
+        take: 4,
+        orderBy: { createdAt: 'desc' },
+        include: { images: true },
+      }),
+      prisma.agent.findMany({
+        where: { isActive: true },
+        take: 3,
+        include: { _count: { select: { properties: true } } },
+      }),
+      prisma.testimonial.findMany({
+        where: { isFeatured: true },
+        take: 3,
+      }),
+      prisma.blog.findMany({
+        take: 3,
+        orderBy: { createdAt: 'desc' },
+        include: { category: true },
+      }),
+    ])
+    return {
+      featuredProps,
+      categories,
+      popularLocations,
+      newlyListedProps,
+      luxuryProps,
+      commercialProps,
+      agents,
+      testimonials,
+      blogs,
+    }
+  },
+  ['home-page-data'],
+  { revalidate: 60 }
+)
 
 export default async function HomePage() {
-  // Query real database
-  const [
+  const {
     featuredProps,
     categories,
     popularLocations,
@@ -29,55 +107,7 @@ export default async function HomePage() {
     agents,
     testimonials,
     blogs,
-  ] = await Promise.all([
-    prisma.property.findMany({
-      where: { status: 'approved', isFeatured: true },
-      take: 6,
-      orderBy: { createdAt: 'desc' },
-      include: { images: true, category: true },
-    }),
-    prisma.propertyCategory.findMany({
-      take: 6,
-      include: { _count: { select: { properties: true } } },
-    }),
-    prisma.location.findMany({
-      where: { isPopular: true },
-      take: 6,
-      include: { _count: { select: { properties: true } } },
-    }),
-    prisma.property.findMany({
-      where: { status: 'approved' },
-      take: 4,
-      orderBy: { createdAt: 'desc' },
-      include: { images: true },
-    }),
-    prisma.property.findMany({
-      where: { status: 'approved', isLuxury: true },
-      take: 4,
-      orderBy: { price: 'desc' },
-      include: { images: true },
-    }),
-    prisma.property.findMany({
-      where: { status: 'approved', isCommercial: true },
-      take: 4,
-      orderBy: { createdAt: 'desc' },
-      include: { images: true },
-    }),
-    prisma.agent.findMany({
-      where: { isActive: true },
-      take: 3,
-      include: { _count: { select: { properties: true } } },
-    }),
-    prisma.testimonial.findMany({
-      where: { isFeatured: true },
-      take: 3,
-    }),
-    prisma.blog.findMany({
-      take: 3,
-      orderBy: { createdAt: 'desc' },
-      include: { category: true },
-    }),
-  ])
+  } = await getHomePageData()
 
   return (
     <div className="space-y-16 sm:space-y-24 pb-20">
@@ -189,8 +219,10 @@ export default async function HomePage() {
               className="group relative h-60 sm:h-64 rounded-2xl overflow-hidden border border-border hover-lift shadow-sm bg-black"
             >
               <img
-                src={loc.image || 'https://images.unsplash.com/photo-1570168007204-dfb528c6958f?auto=format&fit=crop&w=800&q=80'}
+                src={optimizeImageUrl(loc.image || 'https://images.unsplash.com/photo-1570168007204-dfb528c6958f?auto=format&fit=crop&w=600&q=75', 600, 75)}
                 alt={loc.name}
+                loading="lazy"
+                decoding="async"
                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 opacity-90"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
@@ -410,8 +442,10 @@ export default async function HomePage() {
           <div className="relative">
             <div className="relative rounded-2xl sm:rounded-3xl overflow-hidden shadow-card border border-border aspect-[4/3] bg-black">
               <img
-                src="https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1000&q=80"
+                src="https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=800&q=75&fm=webp"
                 alt="Hevan Advisory Experience"
+                loading="lazy"
+                decoding="async"
                 className="w-full h-full object-cover opacity-95"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
@@ -466,8 +500,10 @@ export default async function HomePage() {
                 <div>
                   <div className="flex items-center gap-4 mb-4">
                     <img
-                      src={agent.avatar || 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=400&q=80'}
+                      src={optimizeImageUrl(agent.avatar || 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=200&q=75', 200, 75)}
                       alt={agent.name}
+                      loading="lazy"
+                      decoding="async"
                       className="w-14 h-14 rounded-full object-cover border border-border"
                     />
                     <div>
@@ -546,8 +582,10 @@ export default async function HomePage() {
 
               <div className="flex items-center gap-3 pt-5 border-t border-border mt-5">
                 <img
-                  src={t.avatar || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80'}
+                  src={optimizeImageUrl(t.avatar || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=160&q=75', 160, 75)}
                   alt={t.clientName}
+                  loading="lazy"
+                  decoding="async"
                   className="w-9 h-9 rounded-full object-cover"
                 />
                 <div>
@@ -592,8 +630,10 @@ export default async function HomePage() {
             >
               <div className="aspect-[16/10] overflow-hidden bg-[#F7F7F7]">
                 <img
-                  src={b.coverImage}
+                  src={optimizeImageUrl(b.coverImage, 640, 75)}
                   alt={b.title}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                 />
               </div>
