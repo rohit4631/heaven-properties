@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Documentation | Hevan Property - Real Estate & Management Platform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #FFFFFF;
+      --bg-alt: #F7F7F7;
+      --border: #EAEAEA;
+      --primary: #111111;
+      --text: #171717;
+      --text-muted: #707070;
+      --font: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --mono: 'JetBrains Mono', monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    .layout {
+      display: flex;
+      min-height: 100vh;
+    }
+    aside {
+      width: 280px;
+      background: var(--bg-alt);
+      border-right: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      padding: 32px 24px;
+      flex-shrink: 0;
+    }
+    .brand {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      margin-bottom: 8px;
+      color: var(--primary);
+    }
+    .brand-sub {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--text-muted);
+      margin-bottom: 28px;
+    }
+    nav a {
+      display: block;
+      padding: 9px 12px;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      border-radius: 8px;
+      margin-bottom: 4px;
+      transition: all 0.15s ease;
+    }
+    nav a:hover {
+      color: var(--primary);
+      background: #EAEAEA;
+    }
+    main {
+      flex: 1;
+      max-width: 920px;
+      padding: 48px 64px 96px;
+    }
+    h1 { font-size: 36px; font-weight: 800; letter-spacing: -1px; margin-bottom: 12px; }
+    h2 { font-size: 24px; font-weight: 700; letter-spacing: -0.5px; margin: 40px 0 16px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+    h3 { font-size: 18px; font-weight: 700; margin: 24px 0 12px; }
+    p { margin-bottom: 16px; font-size: 14.5px; color: #333; }
+    ul, ol { margin: 0 0 20px 24px; font-size: 14px; color: #444; }
+    li { margin-bottom: 8px; }
+    code {
+      font-family: var(--mono);
+      font-size: 13px;
+      background: var(--bg-alt);
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+    }
+    pre {
+      background: #111111;
+      color: #EDEDED;
+      padding: 18px 22px;
+      border-radius: 12px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.5;
+      margin: 16px 0 24px;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #111111;
+      color: #FFFFFF;
+      margin-bottom: 12px;
+    }
+    .card {
+      background: var(--bg-alt);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 24px;
+      margin-bottom: 20px;
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--primary);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 20px 0 28px;
+      font-size: 13px;
+    }
+    th, td {
+      text-align: left;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+    }
+    th {
+      background: var(--bg-alt);
+      font-weight: 700;
+      color: var(--primary);
+    }
+    .tag-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 14px 0 24px;
+    }
+    .tag {
+      background: var(--bg-alt);
+      border: 1px solid var(--border);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--primary);
+    }
+    @media (max-width: 860px) {
+      .layout { flex-direction: column; }
+      aside { width: 100%; height: auto; position: static; }
+      main { padding: 32px 24px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <!-- Sidebar Navigation -->
+    <aside>
+      <div class="brand">HEVAN PROPERTY</div>
+      <div class="brand-sub">Platform Documentation</div>
+      <nav>
+        <a href="#overview">1. Overview</a>
+        <a href="#requirements">2. System Requirements</a>
+        <a href="#installation">3. Quick 3-Step Setup</a>
+        <a href="#credentials">4. Default Credentials</a>
+        <a href="#architecture">5. Three-Role Architecture</a>
+        <a href="#routes">6. Functional Routes</a>
+        <a href="#database">7. Database & Prisma</a>
+        <a href="#customization">8. Customization</a>
+        <a href="#deployment">9. Production Deployment</a>
+        <a href="#faq">10. Support & FAQ</a>
+      </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main>
+      <span class="badge">Version 1.0.0 &bull; Next.js 14 Production</span>
+      <h1 id="overview">Hevan Property Documentation</h1>
+      <p>
+        <strong>Hevan Property</strong> is a modern, enterprise-grade real estate marketplace and CRM platform built with <strong>Next.js 14 (App Router)</strong>, <strong>React</strong>, <strong>TypeScript</strong>, <strong>Tailwind CSS</strong>, and <strong>Prisma ORM</strong>.
+      </p>
+      <p>
+        It provides a complete three-tier user experience: a public-facing <strong>Customer Marketplace</strong>, a high-productivity <strong>Agent Portal CRM</strong>, and a powerful <strong>Admin Management Console</strong>.
+      </p>
+
+      <div class="tag-grid">
+        <span class="tag">Next.js 14 App Router</span>
+        <span class="tag">TypeScript 5.7</span>
+        <span class="tag">Tailwind CSS</span>
+        <span class="tag">Prisma ORM</span>
+        <span class="tag">SQLite Database (Zero-Config)</span>
+        <span class="tag">Lucide Icons</span>
+        <span class="tag">Bcrypt Authentication</span>
+      </div>
+
+      <!-- System Requirements -->
+      <h2 id="requirements">2. System Requirements</h2>
+      <ul>
+        <li><strong>Node.js:</strong> Version <code>18.18.0</code> or higher (LTS recommended).</li>
+        <li><strong>NPM:</strong> Version <code>9.x</code> or higher (bundled with Node.js) or Yarn / PNPM.</li>
+        <li><strong>Operating System:</strong> Windows 10/11, macOS, or Linux.</li>
+        <li><strong>Database:</strong> SQLite is bundled by default (<code>prisma/dev.db</code>). No external server (PostgreSQL/MySQL) setup is strictly required to get started immediately.</li>
+      </ul>
+
+      <!-- Quick 3-Step Installation -->
+      <h2 id="installation">3. Quick 3-Step Setup</h2>
+      <p>Follow these 3 simple commands in your terminal inside the project directory to launch the platform:</p>
+
+      <h3>Step 1: Install Dependencies</h3>
+      <pre><code>npm install</code></pre>
+
+      <h3>Step 2: Sync Database & Seed Initial Data</h3>
+      <p>This command automatically initializes the SQLite database tables and seeds demo properties, agents, teams, deals, and admin accounts:</p>
+      <pre><code>npm run db:push
+npm run db:seed</code></pre>
+
+      <h3>Step 3: Start the Development Server</h3>
+      <pre><code>npm run dev</code></pre>
+      <p>Open your browser and navigate to <strong><code>http://localhost:3000</code></strong>.</p>
+
+      <!-- Default Credentials -->
+      <h2 id="credentials">4. Default Login Credentials</h2>
+      <p>The system is pre-populated with ready-to-test accounts across all roles:</p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Role</th>
+            <th>Portal URL</th>
+            <th>Username / Email</th>
+            <th>Password</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>SuperAdmin</strong></td>
+            <td><code>/admin/login</code></td>
+            <td><code>admin@hevanproperty.com</code></td>
+            <td><code>admin123</code></td>
+          </tr>
+          <tr>
+            <td><strong>Senior Agent</strong></td>
+            <td><code>/agent/login</code></td>
+            <td><code>rohan.deshmukh@hevanproperty.com</code> (or <code>AGT-1001</code>)</td>
+            <td><code>agent123</code></td>
+          </tr>
+          <tr>
+            <td><strong>Client / User</strong></td>
+            <td>Modal on main site</td>
+            <td><code>+91 9876543210</code></td>
+            <td>OTP <code>123456</code></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Architecture -->
+      <h2 id="architecture">5. Three-Role Architecture</h2>
+      <div class="card">
+        <div class="card-title">1. Customer Marketplace</div>
+        <p>Public buyers & tenants can explore curated apartments, penthouses, villas, and commercial assets. Features instant search, multi-faceted filters, interactive gallery, visit scheduler, and saved wishlists.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">2. Agent Portal (/agent/*)</div>
+        <p>A specialized CRM workspace for real estate advisors with 12 real-time KPIs, lead management pipeline, task delegation, site visit booking, deal closing logger, automated 1.5%–2.5% commission tracking, and CSV performance export.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">3. Admin Console (/admin/*)</div>
+        <p>Central corporate headquarters for leadership. Provides full agent lifecycle controls, automated round-robin lead distribution, deal contract audit & verification, commission payout disbursement (with NEFT reference tracking), and team divisions.</p>
+      </div>
+
+      <!-- Functional Routes -->
+      <h2 id="routes">6. Functional Route Directory</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Module</th>
+            <th>Route Path</th>
+            <th>Key Features</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Public Marketplace</td>
+            <td><code>/</code>, <code>/buy</code>, <code>/rent</code>, <code>/commercial</code></td>
+            <td>Listings, search filters, category views, location guides</td>
+          </tr>
+          <tr>
+            <td>Property Dossier</td>
+            <td><code>/property/[id]</code></td>
+            <td>Specifications, specs, tour scheduler, inquiry form</td>
+          </tr>
+          <tr>
+            <td>Client Dashboard</td>
+            <td><code>/dashboard</code></td>
+            <td>Booked tours, active inquiries, saved listings</td>
+          </tr>
+          <tr>
+            <td>Owner Listing</td>
+            <td><code>/list-property</code></td>
+            <td>Multi-step property submission with photo uploads</td>
+          </tr>
+          <tr>
+            <td>Agent Login</td>
+            <td><code>/agent/login</code></td>
+            <td>Clean monochrome login, agentCode support</td>
+          </tr>
+          <tr>
+            <td>Agent CRM</td>
+            <td><code>/agent/dashboard</code>, <code>/agent/leads</code></td>
+            <td>Lead pipeline stages, call/WhatsApp communication log</td>
+          </tr>
+          <tr>
+            <td>Agent Deals</td>
+            <td><code>/agent/deals</code>, <code>/agent/commissions</code></td>
+            <td>Transactions, stage tracking, commission ledger</td>
+          </tr>
+          <tr>
+            <td>Admin Console</td>
+            <td><code>/admin</code>, <code>/admin/agents</code></td>
+            <td>Master dashboard, agent directory, onboarding</td>
+          </tr>
+          <tr>
+            <td>Admin Allocations</td>
+            <td><code>/admin/agent-assignments</code></td>
+            <td>Round-robin distribution, workload balance, bulk reassign</td>
+          </tr>
+          <tr>
+            <td>Admin Treasury</td>
+            <td><code>/admin/commissions</code>, <code>/admin/agent-deals</code></td>
+            <td>Deal audits, approval modal, payout disbursement</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Database -->
+      <h2 id="database">7. Database & Prisma ORM</h2>
+      <p>The platform uses <strong>Prisma ORM</strong> with 18 structured relational models defined in <code>prisma/schema.prisma</code>:</p>
+      <ul>
+        <li><code>Property</code>, <code>PropertyImage</code>, <code>PropertyAmenity</code>, <code>Location</code>, <code>PropertyCategory</code></li>
+        <li><code>Agent</code>, <code>AgentTeam</code>, <code>AgentLead</code>, <code>LeadActivity</code>, <code>AgentTask</code></li>
+        <li><code>RealEstateDeal</code>, <code>AgentCommission</code>, <code>CommissionPolicy</code></li>
+        <li><code>User</code>, <code>Enquiry</code>, <code>Appointment</code>, <code>Wishlist</code>, <code>Notification</code></li>
+      </ul>
+
+      <p>Useful database commands:</p>
+      <pre><code># Open visual database studio in your browser
+npx prisma studio
+
+# Push schema changes to database
+npm run db:push
+
+# Regenerate Prisma Client
+npm run db:generate</code></pre>
+
+      <!-- Customization -->
+      <h2 id="customization">8. Customization Guide</h2>
+      <h3>Brand Name & Logo</h3>
+      <p>Logo vector components are located at <code>src/components/brand/Logo.tsx</code>. General website settings and metadata can be edited in <code>src/app/layout.tsx</code>.</p>
+
+      <h3>Commission Percentage</h3>
+      <p>Default commission rates (1.5% - 2.5%) are managed via <code>CommissionPolicy</code> model and dynamically computed in <code>src/app/api/agent/deals/route.ts</code> and <code>src/app/api/admin/commissions/route.ts</code>.</p>
+
+      <!-- Production Deployment -->
+      <h2 id="deployment">9. Production Deployment</h2>
+      <p>To compile and run an optimized production build on any VPS or hosting server:</p>
+      <pre><code># Build Next.js application
+npm run build
+
+# Start production server
+npm run start</code></pre>
+
+      <div class="card">
+        <div class="card-title">Deploying to Vercel (Recommended)</div>
+        <p>1. Push your repository to GitHub or GitLab.<br>
+        2. Import into your Vercel dashboard.<br>
+        3. Framework preset: Next.js (automatically detected).<br>
+        4. Add <code>AUTH_SECRET</code> environment variable.<br>
+        5. Click Deploy. Your site is live on a global CDN with SSL enabled!</p>
+      </div>
+
+      <!-- FAQ & Support -->
+      <h2 id="faq">10. Support & License</h2>
+      <p>
+        For support inquiries, installation assistance, or feature requests, contact through your marketplace buyer account dashboard.
+      </p>
+      <p>
+        &copy; 2026 Hevan Property. All rights reserved.
+      </p>
+    </main>
+  </div>
+</body>
+</html>

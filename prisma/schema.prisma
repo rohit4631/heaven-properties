@@ -1,0 +1,618 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id             String         @id @default(uuid())
+  phone          String         @unique
+  fullName       String?
+  email          String?        @unique
+  role           String         @default("user") // "user", "agent", "admin"
+  isVerified     Boolean        @default(false)
+  isBlocked      Boolean        @default(false)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  profile        UserProfile?
+  properties     Property[]     @relation("OwnerProperties")
+  enquiries      Enquiry[]
+  appointments   Appointment[]
+  wishlists      Wishlist[]
+  savedSearches  SavedSearch[]
+  recentlyViewed RecentlyViewed[]
+  reviews        Review[]
+  notifications  Notification[]
+  activityLogs   ActivityLog[]
+}
+
+model UserProfile {
+  id               String   @id @default(uuid())
+  userId           String   @unique
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  city             String?
+  preferredLocation String?
+  avatar           String?
+  bio              String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model AdminUser {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  phone        String?
+  passwordHash String
+  role         String   @default("superadmin") // "superadmin", "editor", "support"
+  avatar       String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Agent {
+  id             String        @id @default(uuid())
+  agentCode      String?       @unique // e.g. "AGT-1001"
+  name           String
+  company        String        @default("Hevan Property")
+  phone          String
+  email          String        @unique
+  passwordHash   String?
+  avatar         String?
+  role           String        @default("Senior Agent") // "Junior Agent", "Senior Agent", "Team Leader", "Sales Manager"
+  status         String        @default("active") // "draft", "invited", "active", "inactive", "suspended", "archived"
+  experience     Int           @default(3) // years
+  specialization String
+  location       String
+  city           String?
+  state          String?
+  pincode        String?
+  address        String?
+  languages      String?       @default("English, Hindi")
+  employmentType String?       @default("Full-time")
+  reportingManager String?
+  reraNumber     String?
+  idProofUrl     String?
+  bio            String?
+  rating         Float         @default(4.9)
+  reviewCount    Int           @default(0)
+  isVerified     Boolean       @default(true)
+  isActive       Boolean       @default(true)
+  teamId         String?
+  team           AgentTeam?    @relation(fields: [teamId], references: [id])
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  properties     Property[]
+  enquiries      Enquiry[]
+  appointments   Appointment[]
+  leads          AgentLead[]
+  tasks          AgentTask[]
+  deals          RealEstateDeal[]
+  commissions    AgentCommission[]
+  assignedProps  PropertyAgentAssignment[]
+  notifications  AgentNotification[]
+  activities     AgentActivityLog[]
+}
+
+model AgentTeam {
+  id          String   @id @default(uuid())
+  name        String   @unique // e.g. "Mumbai Marquee Sales", "Commercial Assets Team"
+  department  String   @default("Residential") // "Residential", "Commercial", "Luxury", "Rental"
+  description String?
+  city        String   @default("Mumbai")
+  teamLeaderId String?
+  members     Agent[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Location {
+  id          String     @id @default(uuid())
+  name        String     @unique // e.g. "Bandra West, Mumbai"
+  city        String     // e.g. "Mumbai"
+  state       String     @default("Maharashtra")
+  image       String?
+  isPopular   Boolean    @default(false)
+  properties  Property[]
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}
+
+model PropertyCategory {
+  id          String     @id @default(uuid())
+  name        String     @unique // "Apartment", "Villa", "Commercial Office", "Penthouse"
+  slug        String     @unique
+  type        String     // "residential", "commercial", "luxury"
+  icon        String?
+  image       String?
+  properties  Property[]
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}
+
+model Amenity {
+  id          String            @id @default(uuid())
+  name        String            @unique
+  icon        String?
+  properties  PropertyAmenity[]
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+}
+
+model PropertyAmenity {
+  propertyId String
+  amenityId  String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  amenity    Amenity  @relation(fields: [amenityId], references: [id], onDelete: Cascade)
+
+  @@id([propertyId, amenityId])
+}
+
+model Property {
+  id              String             @id @default(uuid())
+  title           String
+  slug            String             @unique
+  description     String
+  purpose         String             // "sale", "rent", "lease"
+  price           Float
+  priceDisplay    String?            // e.g. "₹2.45 Cr" or "₹65,000 / mo"
+  securityDeposit Float?
+  availableFrom   DateTime?
+  preferredTenant String?            // "Family", "Bachelors", "Any"
+  
+  propertyType    String             // "Apartment", "Villa", "Office", "Plot", "Penthouse", "Shop"
+  categoryId      String?
+  category        PropertyCategory?  @relation(fields: [categoryId], references: [id])
+
+  city            String
+  locality        String
+  fullAddress     String
+  latitude        Float?
+  longitude       Float?
+  locationId      String?
+  locationRef     Location?          @relation(fields: [locationId], references: [id])
+
+  bedrooms        Int                @default(2)
+  bathrooms       Int                @default(2)
+  balconies       Int                @default(1)
+  carpetArea      Float              // sq ft
+  builtUpArea     Float?             // sq ft
+  furnishing      String             @default("Semi-Furnished") // "Unfurnished", "Semi-Furnished", "Fully-Furnished"
+  propertyAge     String             @default("0-1 years")
+  floorNumber     Int                @default(1)
+  totalFloors     Int                @default(10)
+  possessionStatus String            @default("Ready to Move") // "Ready to Move", "Under Construction"
+
+  isFeatured      Boolean            @default(false)
+  isVerified      Boolean            @default(true)
+  isLuxury        Boolean            @default(false)
+  isCommercial    Boolean            @default(false)
+  status          String             @default("pending") // "pending", "approved", "rejected", "sold", "rented"
+  viewsCount      Int                @default(0)
+
+  ownerId         String?
+  owner           User?              @relation("OwnerProperties", fields: [ownerId], references: [id])
+  ownerName       String?
+  ownerPhone      String?
+  ownerEmail      String?
+
+  agentId         String?
+  agent           Agent?             @relation(fields: [agentId], references: [id])
+
+  images          PropertyImage[]
+  amenities       PropertyAmenity[]
+  enquiries       Enquiry[]
+  appointments    Appointment[]
+  wishlists       Wishlist[]
+  recentlyViewed  RecentlyViewed[]
+  reviews         Review[]
+  deals           RealEstateDeal[]
+  agentAssignments PropertyAgentAssignment[]
+  agentTasks      AgentTask[]
+  agentLeads      AgentLead[]
+
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+}
+
+model PropertyImage {
+  id         String   @id @default(uuid())
+  propertyId String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  url        String
+  caption    String?
+  isFeatured Boolean  @default(false)
+  order      Int      @default(0)
+  createdAt  DateTime @default(now())
+}
+
+model Project {
+  id              String         @id @default(uuid())
+  title           String
+  slug            String         @unique
+  developerName   String
+  tagline         String?
+  description     String
+  status          String         // "Upcoming", "Newly Launched", "Under Construction", "Ready to Move"
+  priceRange      String         // e.g. "₹1.2 Cr - 3.5 Cr"
+  location        String
+  city            String
+  possessionDate  String         // e.g. "Dec 2026"
+  configurations  String         // e.g. "2, 3 & 4 BHK Luxury Apartments"
+  totalUnits      Int?
+  bannerImage     String
+  brochureUrl     String?
+  featured        Boolean        @default(false)
+  images          ProjectImage[]
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+}
+
+model ProjectImage {
+  id        String   @id @default(uuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  url       String
+  type      String   @default("gallery") // "gallery", "floorplan", "masterplan"
+  caption   String?
+  createdAt DateTime @default(now())
+}
+
+model Enquiry {
+  id         String   @id @default(uuid())
+  propertyId String?
+  property   Property? @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  agentId    String?
+  agent      Agent?   @relation(fields: [agentId], references: [id], onDelete: SetNull)
+
+  name       String
+  phone      String
+  email      String?
+  subject    String?
+  message    String
+  status     String   @default("New") // "New", "Contacted", "Interested", "Site Visit Scheduled", "Converted", "Closed"
+  source     String   @default("website")
+  leads      AgentLead[]
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Appointment {
+  id            String   @id @default(uuid())
+  propertyId    String
+  property      Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  userId        String?
+  user          User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  agentId       String?
+  agent         Agent?   @relation(fields: [agentId], references: [id], onDelete: SetNull)
+
+  clientName    String
+  clientPhone   String
+  clientEmail   String?
+  date          String   // e.g. "2026-11-15"
+  timeSlot      String   // e.g. "11:00 AM - 12:00 PM"
+  note          String?
+  status        String   @default("Pending") // "Pending", "Confirmed", "Completed", "Cancelled", "Rescheduled", "No Show"
+  feedback      String?
+  interestLevel String?  // "High", "Medium", "Low"
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model AgentLead {
+  id                String         @id @default(uuid())
+  leadCode          String?        @unique // e.g. "LD-2026-001"
+  agentId           String
+  agent             Agent          @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  enquiryId         String?
+  enquiry           Enquiry?       @relation(fields: [enquiryId], references: [id], onDelete: SetNull)
+  propertyId        String?
+  property          Property?      @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+
+  customerName      String
+  customerPhone     String
+  customerEmail     String?
+  propertyTitle     String?
+  preferredLocation String?
+  propertyType      String?        @default("Apartment")
+  budgetRange       String?        // e.g. "₹5 Cr - ₹10 Cr"
+  budgetMin         Float?
+  budgetMax         Float?
+  requirement       String         @default("Buy") // "Buy", "Rent", "Commercial Lease"
+  source            String         @default("Website Enquiry") // "Website Enquiry", "Direct Call", "Referral", "Walk-in"
+  status            String         @default("New") // "New", "Assigned", "Contacted", "Interested", "Follow-up Required", "Site Visit Scheduled", "Negotiation", "Converted", "Lost", "Not Interested"
+  priority          String         @default("Medium") // "Low", "Medium", "High", "Urgent"
+  lastContactDate   String?
+  nextFollowUpDate  String?
+  lostReason        String?
+  customerNotes     String?
+  assignedBy        String?        @default("Admin")
+  assignedAt        DateTime       @default(now())
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  activities        LeadActivity[]
+  deals             RealEstateDeal[]
+  tasks             AgentTask[]
+}
+
+model LeadActivity {
+  id          String    @id @default(uuid())
+  leadId      String
+  lead        AgentLead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  actionType  String    // "Call", "WhatsApp", "Email", "Note", "Status Change", "Site Visit Scheduled"
+  description String
+  createdAt   DateTime  @default(now())
+}
+
+model AgentTask {
+  id             String     @id @default(uuid())
+  taskCode       String?    @unique // e.g. "TSK-1001"
+  agentId        String
+  agent          Agent      @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  title          String
+  description    String?
+  taskType       String     @default("Customer Follow-up") // "Customer Follow-up", "Property Inspection", "Site Visit", "Document Collection", "Price Negotiation", "Client Meeting", "Property Verification", "Deal Closure", "Other"
+  priority       String     @default("Medium") // "Low", "Medium", "High", "Urgent"
+  status         String     @default("Pending") // "Pending", "In Progress", "Completed", "Overdue", "Cancelled"
+  dueDate        String?    // e.g. "2026-11-20"
+  dueTime        String?    // e.g. "04:30 PM"
+  relatedLeadId  String?
+  lead           AgentLead? @relation(fields: [relatedLeadId], references: [id], onDelete: SetNull)
+  relatedPropertyId String?
+  property       Property?  @relation(fields: [relatedPropertyId], references: [id], onDelete: SetNull)
+  assignedBy     String?    @default("Admin")
+  completionNotes String?
+  completedAt    DateTime?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+}
+
+model RealEstateDeal {
+  id                  String           @id @default(uuid())
+  dealCode            String           @unique // e.g. "DEAL-2026-089"
+  agentId             String
+  agent               Agent            @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  leadId              String?
+  lead                AgentLead?       @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  propertyId          String?
+  property            Property?        @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+
+  propertyTitle       String
+  customerName        String
+  customerPhone       String
+  customerEmail       String?
+  propertyOwnerName   String?
+  transactionType     String           @default("Sale") // "Sale", "Rent", "Commercial Lease"
+  originalAskingPrice Float            @default(0)
+  dealAmount          Float            // final closed deal value in INR
+  brokeragePercentage Float            @default(2.0)
+  commissionRate      Float            @default(1.5) // % of deal or brokerage
+  commissionAmount    Float            @default(0) // computed agent commission in INR
+
+  dealStage           String           @default("Initial Discussion") // "Initial Discussion", "Property Shortlisted", "Site Visit Completed", "Negotiation", "Offer Submitted", "Agreement Pending", "Token Received", "Agreement Signed", "Registration Pending", "Deal Completed", "Deal Cancelled"
+  paymentStatus       String           @default("Pending") // "Pending", "Token Received", "Partially Paid", "Fully Paid"
+  approvalStatus      String           @default("Pending Review") // "Pending Review", "Approved", "Rejected"
+  dealDate            String?
+  agreementDate       String?
+  expectedClosingDate String?
+  actualClosingDate   String?
+  notes               String?
+  approvalNotes       String?
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+
+  commission          AgentCommission?
+}
+
+model AgentCommission {
+  id               String          @id @default(uuid())
+  dealId           String          @unique
+  deal             RealEstateDeal  @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  agentId          String
+  agent            Agent           @relation(fields: [agentId], references: [id], onDelete: Cascade)
+
+  dealAmount       Float
+  commissionBasis  String          @default("Percentage of Property Value") // "Percentage of Property Value", "Fixed Amount", "Brokerage Share"
+  commissionRate   Float           @default(1.5)
+  grossCommission  Float
+  deductions       Float           @default(0)
+  netPayable       Float
+
+  approvalStatus   String          @default("Pending Review") // "Pending Review", "Approved", "Rejected"
+  paymentStatus    String          @default("Pending") // "Pending", "Approved", "Paid"
+  paymentDate      String?
+  paymentReference String?
+  approvedBy       String?
+  approvedAt       DateTime?
+  notes            String?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+}
+
+model CommissionPolicy {
+  id                  String   @id @default(uuid())
+  title               String   @unique
+  propertyType        String   @default("All") // "Apartment", "Villa", "Commercial", "Penthouse", "All"
+  transactionType     String   @default("All") // "Sale", "Rent", "Lease", "All"
+  commissionBasis     String   @default("Percentage") // "Percentage", "Fixed", "Brokerage Share"
+  defaultRate         Float    @default(1.5)
+  teamLeaderIncentive Float    @default(0.5)
+  isActive            Boolean  @default(true)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+model PropertyAgentAssignment {
+  id          String   @id @default(uuid())
+  propertyId  String
+  property    Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  agentId     String
+  agent       Agent    @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  assignedBy  String?  @default("Admin")
+  role        String   @default("Managing Agent") // "Managing Agent", "Co-Agent"
+  assignedAt  DateTime @default(now())
+
+  @@unique([propertyId, agentId])
+}
+
+model AgentNotification {
+  id        String   @id @default(uuid())
+  agentId   String
+  agent     Agent    @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  type      String   @default("info") // "lead", "task", "appointment", "property", "deal", "commission", "system"
+  isRead    Boolean  @default(false)
+  link      String?
+  createdAt DateTime @default(now())
+}
+
+model AgentActivityLog {
+  id        String   @id @default(uuid())
+  agentId   String
+  agent     Agent    @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  action    String   // e.g. "LEAD_STATUS_UPDATE", "VISIT_COMPLETED", "DEAL_CREATED"
+  details   String?
+  ipAddress String?
+  createdAt DateTime @default(now())
+}
+
+model Wishlist {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  propertyId String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, propertyId])
+}
+
+model SavedSearch {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  queryTitle String
+  filters    String   // JSON string of active filters
+  createdAt  DateTime @default(now())
+}
+
+model RecentlyViewed {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  propertyId String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  viewedAt   DateTime @default(now())
+
+  @@unique([userId, propertyId])
+}
+
+model BlogCategory {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  slug      String   @unique
+  blogs     Blog[]
+  createdAt DateTime @default(now())
+}
+
+model Blog {
+  id          String        @id @default(uuid())
+  title       String
+  slug        String        @unique
+  excerpt     String
+  content     String
+  coverImage  String
+  author      String        @default("Hevan Editorial Team")
+  readTime    String        @default("5 min read")
+  isFeatured  Boolean       @default(false)
+  categoryId  String?
+  category    BlogCategory? @relation(fields: [categoryId], references: [id])
+  tags        String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+model Testimonial {
+  id         String   @id @default(uuid())
+  clientName String
+  role       String   // e.g. "Homeowner, Mumbai"
+  avatar     String?
+  content    String
+  rating     Int      @default(5)
+  isFeatured Boolean  @default(true)
+  createdAt  DateTime @default(now())
+}
+
+model Review {
+  id         String   @id @default(uuid())
+  propertyId String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rating     Int      @default(5)
+  comment    String
+  createdAt  DateTime @default(now())
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  type      String   @default("info") // "info", "appointment", "enquiry", "approval"
+  isRead    Boolean  @default(false)
+  link      String?
+  createdAt DateTime @default(now())
+}
+
+model Banner {
+  id          String   @id @default(uuid())
+  title       String
+  subtitle    String?
+  imageUrl    String
+  buttonText  String?
+  buttonLink  String?
+  isActive    Boolean  @default(true)
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
+}
+
+model ActivityLog {
+  id        String   @id @default(uuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String   // e.g. "USER_LOGIN", "PROPERTY_CREATED", "ENQUIRY_SENT"
+  details   String?
+  ipAddress String?
+  createdAt DateTime @default(now())
+}
+
+model WebsiteSetting {
+  id             String   @id @default("default")
+  companyName    String   @default("Hevan Property")
+  tagline        String   @default("Find a Place You'll Love to Call Home")
+  logoUrl        String?
+  phone          String   @default("+91 98765 43210")
+  whatsappNumber String   @default("+91 98765 43210")
+  email          String   @default("contact@hevanproperty.com")
+  address        String   @default("Tower 4, Level 18, One World Center, Lower Parel, Mumbai, Maharashtra 400013")
+  currency       String   @default("INR")
+  currencySymbol String   @default("₹")
+  facebookUrl    String?  @default("https://facebook.com")
+  instagramUrl   String?  @default("https://instagram.com")
+  linkedinUrl    String?  @default("https://linkedin.com")
+  twitterUrl     String?  @default("https://twitter.com")
+  metaTitle      String   @default("Hevan Property | Luxury Real Estate & Management Platform")
+  metaDesc       String   @default("Discover premier residential, luxury, and commercial properties across top cities.")
+  updatedAt      DateTime @updatedAt
+}
