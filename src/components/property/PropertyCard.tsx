@@ -2,9 +2,9 @@
 
 import React from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { Heart, Bed, Bath, Maximize2, MapPin } from 'lucide-react'
 import { useWishlist } from '@/context/WishlistContext'
-import { optimizeImageUrl } from '@/lib/image'
 
 export interface PropertyCardProps {
   property: {
@@ -32,22 +32,22 @@ export function PropertyCard({ property }: PropertyCardProps) {
   const { isWishlisted, toggleWishlist } = useWishlist()
   const wishlisted = isWishlisted(property.id)
 
-  const rawImageUrl =
+  const imageUrl =
     property.images && property.images.length > 0
       ? property.images[0].url
-      : 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=640&q=75&fm=webp'
-  const imageUrl = optimizeImageUrl(rawImageUrl, 640, 75)
+      : 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=85'
 
   return (
     <div className="group bg-white rounded-2xl border border-border overflow-hidden hover-lift flex flex-col h-full">
       {/* Image Container with rounded inner/top corners */}
       <div className="relative aspect-[16/10] overflow-hidden bg-[#F7F7F7]">
-        <img
+        <Image
           src={imageUrl}
           alt={property.title}
-          loading="lazy"
-          decoding="async"
-          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+          fill
+          quality={85}
+          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+          className="object-cover transition-transform duration-500 group-hover:scale-105"
         />
 
         {/* Minimal Black & White Badges */}

@@ -3,6 +3,7 @@
 import React, { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import Image from 'next/image'
 import { Search, MapPin, Building, ChevronDown, ArrowRight } from 'lucide-react'
 
 export function HeroSection() {
@@ -50,13 +51,15 @@ export function HeroSection() {
   return (
     <div className="relative min-h-[620px] lg:min-h-[700px] flex items-center justify-center overflow-hidden">
       {/* Background Photography with Minimal Subtle Monochrome Gradient Overlay */}
-      <div className="absolute inset-0 z-0">
-        <img
-          src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&q=75&fm=webp"
+      <div className="absolute inset-0 z-0 bg-[#1A1A1A]">
+        <Image
+          src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1600&q=85"
           alt="Luxury Architecture"
-          decoding="async"
-          fetchPriority="high"
-          className="w-full h-full object-cover object-center"
+          fill
+          priority
+          quality={85}
+          sizes="100vw"
+          className="object-cover object-center"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/50 to-black/35" />
       </div>

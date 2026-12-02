@@ -1,8 +1,8 @@
 import React from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { unstable_cache } from 'next/cache'
 import { prisma } from '@/lib/prisma'
-import { optimizeImageUrl } from '@/lib/image'
 import { HeroSection } from '@/components/home/HeroSection'
 import { PropertyCard } from '@/components/property/PropertyCard'
 import {
@@ -218,12 +218,13 @@ export default async function HomePage() {
               href={`/buy?city=${encodeURIComponent(loc.city)}`}
               className="group relative h-60 sm:h-64 rounded-2xl overflow-hidden border border-border hover-lift shadow-sm bg-black"
             >
-              <img
-                src={optimizeImageUrl(loc.image || 'https://images.unsplash.com/photo-1570168007204-dfb528c6958f?auto=format&fit=crop&w=600&q=75', 600, 75)}
+              <Image
+                src={loc.image || 'https://images.unsplash.com/photo-1570168007204-dfb528c6958f?auto=format&fit=crop&w=800&q=85'}
                 alt={loc.name}
-                loading="lazy"
-                decoding="async"
-                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 opacity-90"
+                fill
+                quality={85}
+                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                className="object-cover transition-transform duration-700 group-hover:scale-105 opacity-90"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
               <div className="absolute bottom-5 left-5 right-5 text-white">
@@ -441,12 +442,13 @@ export default async function HomePage() {
 
           <div className="relative">
             <div className="relative rounded-2xl sm:rounded-3xl overflow-hidden shadow-card border border-border aspect-[4/3] bg-black">
-              <img
-                src="https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=800&q=75&fm=webp"
+              <Image
+                src="https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1000&q=85"
                 alt="Hevan Advisory Experience"
-                loading="lazy"
-                decoding="async"
-                className="w-full h-full object-cover opacity-95"
+                fill
+                quality={85}
+                sizes="(max-width: 1024px) 100vw, 50vw"
+                className="object-cover opacity-95"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
               <div className="absolute bottom-5 left-5 right-5 p-4 sm:p-5 bg-white/95 backdrop-blur-md rounded-2xl border border-border">
@@ -499,11 +501,12 @@ export default async function HomePage() {
               >
                 <div>
                   <div className="flex items-center gap-4 mb-4">
-                    <img
-                      src={optimizeImageUrl(agent.avatar || 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=200&q=75', 200, 75)}
+                    <Image
+                      src={agent.avatar || 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=400&q=85'}
                       alt={agent.name}
-                      loading="lazy"
-                      decoding="async"
+                      width={56}
+                      height={56}
+                      quality={85}
                       className="w-14 h-14 rounded-full object-cover border border-border"
                     />
                     <div>
@@ -581,11 +584,12 @@ export default async function HomePage() {
               </div>
 
               <div className="flex items-center gap-3 pt-5 border-t border-border mt-5">
-                <img
-                  src={optimizeImageUrl(t.avatar || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=160&q=75', 160, 75)}
+                <Image
+                  src={t.avatar || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=85'}
                   alt={t.clientName}
-                  loading="lazy"
-                  decoding="async"
+                  width={36}
+                  height={36}
+                  quality={85}
                   className="w-9 h-9 rounded-full object-cover"
                 />
                 <div>
@@ -628,13 +632,14 @@ export default async function HomePage() {
               href={`/blog/${b.slug}`}
               className="group bg-white rounded-2xl border border-border overflow-hidden hover-lift flex flex-col"
             >
-              <div className="aspect-[16/10] overflow-hidden bg-[#F7F7F7]">
-                <img
-                  src={optimizeImageUrl(b.coverImage, 640, 75)}
+              <div className="relative aspect-[16/10] overflow-hidden bg-[#F7F7F7]">
+                <Image
+                  src={b.coverImage}
                   alt={b.title}
-                  loading="lazy"
-                  decoding="async"
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  fill
+                  quality={85}
+                  sizes="(max-width: 768px) 100vw, 33vw"
+                  className="object-cover transition-transform duration-500 group-hover:scale-105"
                 />
               </div>
               <div className="p-5 flex-1 flex flex-col justify-between">
