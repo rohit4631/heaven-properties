@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useAuth } from '@/context/AuthContext'
 import { useWishlist } from '@/context/WishlistContext'
+import { ShareButton } from '@/components/common/ShareButton'
 import {
   LayoutDashboard,
   Building,
@@ -166,6 +167,13 @@ export default function UserDashboardPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
+            <ShareButton
+              variant="pill"
+              label="Share Site"
+              url="https://heaven-propertiy.vercel.app"
+              title="Hevan Property | Luxury Real Estate & Management Platform"
+              text="Find a Place You'll Love to Call Home. Explore curated luxury properties."
+            />
             <Link
               href="/list-property"
               className="px-5 py-2.5 bg-primary hover:bg-[#303030] text-white text-xs font-semibold rounded-full transition-all shadow-sm flex items-center gap-1.5"

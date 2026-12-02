@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Logo } from '@/components/brand/Logo'
+import { ShareButton } from '@/components/common/ShareButton'
 import { useAuth } from '@/context/AuthContext'
 import { useWishlist } from '@/context/WishlistContext'
 import {
@@ -137,6 +138,9 @@ export function Header() {
                 </span>
               )}
             </Link>
+
+            {/* Share Website Button */}
+            <ShareButton />
 
             {/* Primary CTA: "＋ List Your Property" Button */}
             <Link

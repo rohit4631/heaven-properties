@@ -7,6 +7,7 @@ import { useAuth } from '@/context/AuthContext'
 import { useWishlist } from '@/context/WishlistContext'
 import { PropertyCard } from '@/components/property/PropertyCard'
 import { PropertyAutoBot } from '@/components/property/PropertyAutoBot'
+import { ShareButton } from '@/components/common/ShareButton'
 import {
   Heart,
   Share2,
@@ -470,7 +471,13 @@ export default function PropertyDetailsPage() {
                   </span>
                   <h3 className="text-base font-bold text-primary">Inquire on This Residence</h3>
                 </div>
-                <ShieldCheck className="w-5 h-5 text-charcoal" />
+                <div className="flex items-center gap-2">
+                  <ShareButton
+                    title={`${property.title}${property.priceDisplay ? ` — ${property.priceDisplay}` : ''} | Hevan Property`}
+                    text={`${property.bedrooms} BHK ${property.propertyType} in ${property.locality}, ${property.city}`}
+                  />
+                  <ShieldCheck className="w-5 h-5 text-charcoal" />
+                </div>
               </div>
 
               {/* Agent Box */}

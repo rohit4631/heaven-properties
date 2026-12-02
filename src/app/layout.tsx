@@ -7,10 +7,34 @@ import { Footer } from '@/components/layout/Footer'
 import { AuthModal } from '@/components/auth/AuthModal'
 
 export const metadata: Metadata = {
-  title: "Hevan Property | Luxury Real Estate & Management Platform",
-  description: "Find a Place You'll Love to Call Home. Curated luxury apartments, penthouses, bespoke villas, and Grade-A commercial spaces.",
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://heaven-propertiy.vercel.app'),
+  title: 'Hevan Property | Luxury Real Estate & Management Platform',
+  description:
+    "Find a Place You'll Love to Call Home. Curated luxury apartments, penthouses, bespoke villas, and Grade-A commercial spaces.",
   icons: {
     icon: '/logo.svg',
+  },
+  openGraph: {
+    type: 'website',
+    siteName: 'Hevan Property',
+    title: 'Hevan Property | Luxury Real Estate & Management Platform',
+    description:
+      "Find a Place You'll Love to Call Home. Curated luxury apartments, penthouses, bespoke villas, and Grade-A commercial spaces.",
+    images: [
+      {
+        url: '/opengraph-image',
+        width: 1200,
+        height: 630,
+        alt: 'Hevan Property — Luxury Real Estate Platform',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Hevan Property | Luxury Real Estate & Management Platform',
+    description:
+      "Find a Place You'll Love to Call Home. Curated luxury apartments, penthouses, bespoke villas, and Grade-A commercial spaces.",
+    images: ['/opengraph-image'],
   },
 }
 
