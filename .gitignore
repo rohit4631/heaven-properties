@@ -36,3 +36,4 @@ yarn-error.log*
 # prisma local sqlite db
 /prisma/dev.db
 /prisma/dev.db-journal
+.neon
