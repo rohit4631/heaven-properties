@@ -71,6 +71,10 @@ export default function AdminPage() {
   const [adminReplyText, setAdminReplyText] = useState('')
   const [sendingReply, setSendingReply] = useState(false)
 
+  // Edit Property modal state
+  const [editingProperty, setEditingProperty] = useState<any | null>(null)
+  const [savingProperty, setSavingProperty] = useState(false)
+
   // Company & Website Settings state
   const [savingSettings, setSavingSettings] = useState(false)
   const [uploadingLogo, setUploadingLogo] = useState(false)
@@ -104,12 +108,13 @@ export default function AdminPage() {
   const loadData = async () => {
     setLoading(true)
     try {
-      const [statsRes, propRes, enqRes, appRes, settingsRes] = await Promise.all([
+      const [statsRes, propRes, enqRes, appRes, settingsRes, usersRes] = await Promise.all([
         fetch('/api/admin/stats'),
-        fetch('/api/properties?limit=50&status='),
+        fetch('/api/properties?limit=50&status=all'),
         fetch('/api/enquiries'),
         fetch('/api/appointments'),
         fetch('/api/settings'),
+        fetch('/api/admin/users'),
       ])
 
       if (statsRes.status === 401) {
@@ -117,12 +122,13 @@ export default function AdminPage() {
         return
       }
 
-      const [statsData, propData, enqData, appData, settingsData] = await Promise.all([
+      const [statsData, propData, enqData, appData, settingsData, usersData] = await Promise.all([
         statsRes.ok ? statsRes.json() : null,
         propRes.ok ? propRes.json() : null,
         enqRes.ok ? enqRes.json() : null,
         appRes.ok ? appRes.json() : null,
         settingsRes.ok ? settingsRes.json() : null,
+        usersRes.ok ? usersRes.json() : null,
       ])
 
       if (statsData) {
@@ -130,6 +136,7 @@ export default function AdminPage() {
         setActivityLogs(statsData.recentLogs || [])
       }
       if (propData) setProperties(propData.properties || [])
+      if (usersData) setUsers(usersData.users || [])
       if (enqData) {
         setEnquiries(enqData.enquiries || [])
         if (selectedEnquiry) {
@@ -269,6 +276,88 @@ export default function AdminPage() {
     }
   }
 
+  const handleUpdateProperty = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!editingProperty) return
+    setSavingProperty(true)
+    try {
+      const res = await fetch(`/api/properties/${editingProperty.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(editingProperty),
+      })
+      if (res.ok) {
+        setActionNotice('Property updated successfully!')
+        setTimeout(() => setActionNotice(null), 3000)
+        setEditingProperty(null)
+        loadData()
+      }
+    } catch (err) {
+      console.error(err)
+    } finally {
+      setSavingProperty(false)
+    }
+  }
+
+  const handleDeleteEnquiry = async (id: string) => {
+    if (!confirm('Delete this enquiry?')) return
+    try {
+      const res = await fetch(`/api/enquiries?id=${encodeURIComponent(id)}`, { method: 'DELETE' })
+      if (res.ok) {
+        setActionNotice('Enquiry deleted.')
+        setTimeout(() => setActionNotice(null), 3000)
+        loadData()
+      }
+    } catch (err) {
+      console.error(err)
+    }
+  }
+
+  const handleDeleteAppointment = async (id: string) => {
+    if (!confirm('Delete this scheduled visit?')) return
+    try {
+      const res = await fetch(`/api/appointments?id=${encodeURIComponent(id)}`, { method: 'DELETE' })
+      if (res.ok) {
+        setActionNotice('Appointment deleted.')
+        setTimeout(() => setActionNotice(null), 3000)
+        loadData()
+      }
+    } catch (err) {
+      console.error(err)
+    }
+  }
+
+  const handleToggleUserBlock = async (userId: string, isBlocked: boolean) => {
+    try {
+      const res = await fetch('/api/admin/users', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: userId, isBlocked }),
+      })
+      if (res.ok) {
+        setActionNotice(isBlocked ? 'User blocked.' : 'User unblocked.')
+        setTimeout(() => setActionNotice(null), 3000)
+        loadData()
+      }
+    } catch (err) {
+      console.error(err)
+    }
+  }
+
+  const handleDeleteUser = async (userId: string) => {
+    if (!confirm('Delete this registered user?')) return
+    try {
+      const res = await fetch(`/api/admin/users?id=${encodeURIComponent(userId)}`, { method: 'DELETE' })
+      if (res.ok) {
+        setActionNotice('User deleted.')
+        setTimeout(() => setActionNotice(null), 3000)
+        loadData()
+      }
+    } catch (err) {
+      console.error(err)
+    }
+  }
+
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
@@ -317,6 +406,7 @@ export default function AdminPage() {
     { id: 'pending', label: 'Pending Approvals', icon: Clock, badge: properties.filter(p => p.status === 'pending').length },
     { id: 'enquiries', label: 'Customer Enquiries', icon: MessageSquare, badge: enquiries.length },
     { id: 'appointments', label: 'Scheduled Visits', icon: Calendar, badge: appointments.length },
+    { id: 'users', label: 'Registered Users', icon: Users, badge: users.length },
     { id: 'settings', label: 'Website Settings', icon: Settings },
   ]
 
@@ -823,6 +913,14 @@ export default function AdminPage() {
                           >
                             <Eye className="w-3.5 h-3.5" />
                           </Link>
+                          <button
+                            type="button"
+                            onClick={() => setEditingProperty({ ...p })}
+                            className="p-1.5 bg-[#F7F7F7] hover:bg-[#EAEAEA] border border-[#EAEAEA] rounded-lg inline-block text-[#111111]"
+                            title="Edit Property"
+                          >
+                            <Edit className="w-3.5 h-3.5" />
+                          </button>
                           {p.status !== 'approved' && (
                             <button
                               onClick={() => handleApproveProperty(p.id, 'approved')}
@@ -873,6 +971,14 @@ export default function AdminPage() {
                         <span>View</span>
                       </Link>
                       <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setEditingProperty({ ...p })}
+                          className="px-2.5 py-1 bg-white border border-[#EAEAEA] rounded text-[11px] font-semibold text-[#111111] flex items-center gap-1"
+                        >
+                          <Edit className="w-3 h-3" />
+                          <span>Edit</span>
+                        </button>
                         {p.status !== 'approved' && (
                           <button
                             onClick={() => handleApproveProperty(p.id, 'approved')}
@@ -1121,7 +1227,7 @@ export default function AdminPage() {
                           </select>
                         </td>
                         <td className="p-3.5 text-[#777777]">{new Date(enq.createdAt).toLocaleDateString()}</td>
-                        <td className="p-3.5 text-right">
+                        <td className="p-3.5 text-right space-x-1.5">
                           <button
                             type="button"
                             onClick={() => {
@@ -1131,6 +1237,14 @@ export default function AdminPage() {
                             className="px-3 py-1.5 bg-[#111111] hover:bg-[#303030] text-white text-[11px] font-semibold rounded-lg transition-colors"
                           >
                             View & Reply
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteEnquiry(enq.id)}
+                            className="p-1.5 bg-white hover:bg-red-50 text-red-600 border border-[#EAEAEA] rounded-lg inline-flex align-middle"
+                            title="Delete Enquiry"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </td>
                       </tr>
@@ -1236,10 +1350,101 @@ export default function AdminPage() {
                           Mark Completed
                         </button>
                       )}
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteAppointment(app.id)}
+                        className="p-2 bg-white hover:bg-red-50 text-red-600 border border-[#EAEAEA] rounded-full transition-colors"
+                        title="Delete Visit"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
                     </div>
                   </div>
                 ))}
               </div>
+            </div>
+          )}
+
+          {/* TAB: REGISTERED USERS */}
+          {activeTab === 'users' && (
+            <div className="bg-white rounded-2xl border border-[#EAEAEA] p-5 sm:p-8 shadow-sm space-y-6">
+              <div>
+                <h2 className="text-xl sm:text-2xl font-extrabold text-[#111111] tracking-tight">
+                  Registered Customers & Users ({users.length})
+                </h2>
+                <p className="text-xs text-[#777777] mt-0.5">
+                  View all registered accounts, activity counts, block/unblock access, or remove users.
+                </p>
+              </div>
+
+              {users.length === 0 ? (
+                <p className="text-xs text-[#777777]">No registered users found.</p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-[#F7F7F7] text-[#777777] uppercase font-bold border-b border-[#EAEAEA]">
+                      <tr>
+                        <th className="p-3.5">User</th>
+                        <th className="p-3.5">Contact</th>
+                        <th className="p-3.5">City</th>
+                        <th className="p-3.5">Activity</th>
+                        <th className="p-3.5">Status</th>
+                        <th className="p-3.5">Joined</th>
+                        <th className="p-3.5 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#EAEAEA]">
+                      {users.map((u) => (
+                        <tr key={u.id} className="hover:bg-[#F7F7F7]/60 transition-colors">
+                          <td className="p-3.5 font-bold text-[#111111]">
+                            {u.fullName || 'Unnamed User'}
+                            <span className="block text-[10px] text-[#777777] font-normal uppercase">{u.role}</span>
+                          </td>
+                          <td className="p-3.5 text-[#111111]">
+                            <span className="font-medium block">{u.phone}</span>
+                            {u.email && <span className="text-[11px] text-[#777777]">{u.email}</span>}
+                          </td>
+                          <td className="p-3.5 text-[#777777]">{u.profile?.city || '—'}</td>
+                          <td className="p-3.5 text-[11px] text-[#555555]">
+                            {u._count?.enquiries || 0} Enquiries • {u._count?.appointments || 0} Visits • {u._count?.properties || 0} Listings
+                          </td>
+                          <td className="p-3.5">
+                            <span
+                              className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                                u.isBlocked
+                                  ? 'bg-red-100 text-red-700'
+                                  : u.isVerified
+                                  ? 'bg-emerald-100 text-emerald-800'
+                                  : 'bg-[#F7F7F7] text-[#111111] border border-[#EAEAEA]'
+                              }`}
+                            >
+                              {u.isBlocked ? 'Blocked' : u.isVerified ? 'Verified' : 'Active'}
+                            </span>
+                          </td>
+                          <td className="p-3.5 text-[#777777]">{new Date(u.createdAt).toLocaleDateString()}</td>
+                          <td className="p-3.5 text-right space-x-2">
+                            <button
+                              type="button"
+                              onClick={() => handleToggleUserBlock(u.id, !u.isBlocked)}
+                              className="px-2.5 py-1 bg-[#F7F7F7] hover:bg-[#EAEAEA] border border-[#EAEAEA] rounded-lg text-[11px] font-semibold text-[#111111]"
+                            >
+                              {u.isBlocked ? 'Unblock' : 'Block'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteUser(u.id)}
+                              className="p-1.5 bg-white hover:bg-red-50 text-red-600 border border-[#EAEAEA] rounded-lg inline-flex align-middle"
+                              title="Delete User"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           )}
 
@@ -1544,6 +1749,136 @@ export default function AdminPage() {
               </div>
             </form>
           </div>
+        </div>
+      )}
+      {/* Edit Property Modal */}
+      {editingProperty && (
+        <div
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setEditingProperty(null)}
+        >
+          <form
+            onSubmit={handleUpdateProperty}
+            className="bg-white rounded-2xl border border-[#EAEAEA] max-w-xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl text-xs"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-[#EAEAEA] pb-3">
+              <h3 className="text-base font-extrabold text-[#111111]">Edit Property</h3>
+              <button
+                type="button"
+                onClick={() => setEditingProperty(null)}
+                className="p-1.5 rounded-lg hover:bg-[#F7F7F7] text-[#777777]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="sm:col-span-2">
+                <label className="block font-semibold text-[#111111] uppercase mb-1">Title</label>
+                <input
+                  type="text"
+                  value={editingProperty.title || ''}
+                  onChange={(e) => setEditingProperty({ ...editingProperty, title: e.target.value })}
+                  className="w-full px-3 py-2 bg-[#F7F7F7] border border-[#EAEAEA] rounded-xl"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block font-semibold text-[#111111] uppercase mb-1">Numeric Price</label>
+                <input
+                  type="number"
+                  value={editingProperty.price ?? ''}
+                  onChange={(e) => setEditingProperty({ ...editingProperty, price: e.target.value })}
+                  className="w-full px-3 py-2 bg-[#F7F7F7] border border-[#EAEAEA] rounded-xl"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block font-semibold text-[#111111] uppercase mb-1">Display Price</label>
+                <input
+                  type="text"
+                  value={editingProperty.priceDisplay || ''}
+                  onChange={(e) => setEditingProperty({ ...editingProperty, priceDisplay: e.target.value })}
+                  className="w-full px-3 py-2 bg-[#F7F7F7] border border-[#EAEAEA] rounded-xl"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold text-[#111111] uppercase mb-1">Bedrooms</label>
+                <input
+                  type="number"
+                  value={editingProperty.bedrooms ?? 0}
+                  onChange={(e) => setEditingProperty({ ...editingProperty, bedrooms: e.target.value })}
+                  className="w-full px-3 py-2 bg-[#F7F7F7] border border-[#EAEAEA] rounded-xl"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold text-[#111111] uppercase mb-1">Carpet Area (sq.ft)</label>
+                <input
+                  type="number"
+                  value={editingProperty.carpetArea ?? 0}
+                  onChange={(e) => setEditingProperty({ ...editingProperty, carpetArea: e.target.value })}
+                  className="w-full px-3 py-2 bg-[#F7F7F7] border border-[#EAEAEA] rounded-xl"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold text-[#111111] uppercase mb-1">Status</label>
+                <select
+                  value={editingProperty.status || 'approved'}
+                  onChange={(e) => setEditingProperty({ ...editingProperty, status: e.target.value })}
+                  className="w-full px-3 py-2 bg-[#F7F7F7] border border-[#EAEAEA] rounded-xl"
+                >
+                  <option value="approved">approved</option>
+                  <option value="pending">pending</option>
+                  <option value="rejected">rejected</option>
+                </select>
+              </div>
+              <div className="flex items-center gap-4 pt-5">
+                <label className="flex items-center gap-1.5 font-semibold">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(editingProperty.isFeatured)}
+                    onChange={(e) => setEditingProperty({ ...editingProperty, isFeatured: e.target.checked })}
+                  />
+                  Featured
+                </label>
+                <label className="flex items-center gap-1.5 font-semibold">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(editingProperty.isVerified)}
+                    onChange={(e) => setEditingProperty({ ...editingProperty, isVerified: e.target.checked })}
+                  />
+                  Verified
+                </label>
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block font-semibold text-[#111111] uppercase mb-1">Description</label>
+                <textarea
+                  rows={3}
+                  value={editingProperty.description || ''}
+                  onChange={(e) => setEditingProperty({ ...editingProperty, description: e.target.value })}
+                  className="w-full px-3 py-2 bg-[#F7F7F7] border border-[#EAEAEA] rounded-xl"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2 border-t border-[#EAEAEA]">
+              <button
+                type="button"
+                onClick={() => setEditingProperty(null)}
+                className="px-4 py-2 bg-[#F7F7F7] text-[#111111] font-semibold rounded-lg"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={savingProperty}
+                className="px-5 py-2 bg-[#111111] hover:bg-[#303030] disabled:opacity-50 text-white font-semibold rounded-lg"
+              >
+                {savingProperty ? 'Saving...' : 'Save Property Changes'}
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>

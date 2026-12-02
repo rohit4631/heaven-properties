@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
 import { getCurrentAdmin } from '@/lib/auth'
 
@@ -43,6 +44,8 @@ export async function POST(request: Request) {
         details: `Property "${updated.title}" marked as ${status} by admin ${admin.name}`,
       },
     })
+
+    revalidatePath('/')
 
     return NextResponse.json({ success: true, property: updated })
   } catch (error: any) {

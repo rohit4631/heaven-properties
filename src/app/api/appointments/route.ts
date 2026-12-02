@@ -143,3 +143,24 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: 'Failed to update appointment' }, { status: 500 })
   }
 }
+
+export async function DELETE(request: Request) {
+  try {
+    const admin = await getCurrentAdmin()
+    if (!admin) {
+      return NextResponse.json({ error: 'Unauthorized admin action' }, { status: 401 })
+    }
+
+    const { searchParams } = new URL(request.url)
+    const id = searchParams.get('id')
+    if (!id) {
+      return NextResponse.json({ error: 'Appointment ID is required' }, { status: 400 })
+    }
+
+    await prisma.appointment.delete({ where: { id } })
+    return NextResponse.json({ success: true })
+  } catch (error: any) {
+    console.error('Delete appointment error:', error)
+    return NextResponse.json({ error: 'Failed to delete appointment' }, { status: 500 })
+  }
+}

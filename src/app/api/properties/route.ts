@@ -18,14 +18,25 @@ export async function GET(request: Request) {
     const isCommercial = searchParams.get('isCommercial')
     const isFeatured = searchParams.get('isFeatured')
     const status = searchParams.get('status')
+    const mine = searchParams.get('mine')
     const sort = searchParams.get('sort') || 'new'
     const page = parseInt(searchParams.get('page') || '1')
     const limit = parseInt(searchParams.get('limit') || '12')
 
     const where: any = {}
 
-    // Public defaults to approved only, unless explicitly queried by admin
-    if (status) {
+    if (mine === 'true') {
+      const user = await getCurrentUser()
+      if (!user) {
+        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+      }
+      where.ownerId = user.id
+    } else if (status === 'all' || (searchParams.has('status') && status === '')) {
+      const admin = await getCurrentAdmin()
+      if (!admin) {
+        where.status = 'approved'
+      }
+    } else if (status) {
       where.status = status
     } else {
       where.status = 'approved'

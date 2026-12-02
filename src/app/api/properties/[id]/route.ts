@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
 import { getCurrentAdmin, getCurrentUser } from '@/lib/auth'
 
@@ -105,6 +106,7 @@ export async function PUT(
       },
     })
 
+    revalidatePath('/')
     return NextResponse.json({ success: true, property: updated })
   } catch (error: any) {
     console.error('Update property error:', error)
