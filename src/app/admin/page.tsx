@@ -66,6 +66,33 @@ export default function AdminPage() {
   const [activityLogs, setActivityLogs] = useState<any[]>([])
   const [actionNotice, setActionNotice] = useState<string | null>(null)
 
+  // Enquiry detail & reply modal state
+  const [selectedEnquiry, setSelectedEnquiry] = useState<any | null>(null)
+  const [adminReplyText, setAdminReplyText] = useState('')
+  const [sendingReply, setSendingReply] = useState(false)
+
+  // Company & Website Settings state
+  const [savingSettings, setSavingSettings] = useState(false)
+  const [uploadingLogo, setUploadingLogo] = useState(false)
+  const [settingsForm, setSettingsForm] = useState({
+    companyName: 'Hevan Property',
+    tagline: "Find a Place You'll Love to Call Home",
+    logoUrl: '/logo.svg',
+    phone: '+91 98200 12345',
+    whatsappNumber: '+91 98200 12345',
+    email: 'concierge@hevanproperty.com',
+    address: 'Tower 4, Level 18, One World Center, Lower Parel, Mumbai, Maharashtra 400013',
+    officeHours: 'Mon - Sun: 10:00 AM - 7:30 PM IST',
+    facebookUrl: '',
+    instagramUrl: '',
+    linkedinUrl: '',
+    twitterUrl: '',
+    metaTitle: '',
+    metaDesc: '',
+    termsAndConditions: '',
+    privacyPolicy: '',
+  })
+
   // Quick form for Add Property in Admin
   const [newPropTitle, setNewPropTitle] = useState('')
   const [newPropPrice, setNewPropPrice] = useState('')
@@ -77,11 +104,12 @@ export default function AdminPage() {
   const loadData = async () => {
     setLoading(true)
     try {
-      const [statsRes, propRes, enqRes, appRes] = await Promise.all([
+      const [statsRes, propRes, enqRes, appRes, settingsRes] = await Promise.all([
         fetch('/api/admin/stats'),
         fetch('/api/properties?limit=50&status='),
         fetch('/api/enquiries'),
         fetch('/api/appointments'),
+        fetch('/api/settings'),
       ])
 
       if (statsRes.status === 401) {
@@ -89,11 +117,12 @@ export default function AdminPage() {
         return
       }
 
-      const [statsData, propData, enqData, appData] = await Promise.all([
+      const [statsData, propData, enqData, appData, settingsData] = await Promise.all([
         statsRes.ok ? statsRes.json() : null,
         propRes.ok ? propRes.json() : null,
         enqRes.ok ? enqRes.json() : null,
         appRes.ok ? appRes.json() : null,
+        settingsRes.ok ? settingsRes.json() : null,
       ])
 
       if (statsData) {
@@ -101,8 +130,35 @@ export default function AdminPage() {
         setActivityLogs(statsData.recentLogs || [])
       }
       if (propData) setProperties(propData.properties || [])
-      if (enqData) setEnquiries(enqData.enquiries || [])
+      if (enqData) {
+        setEnquiries(enqData.enquiries || [])
+        if (selectedEnquiry) {
+          const refreshed = (enqData.enquiries || []).find((e: any) => e.id === selectedEnquiry.id)
+          if (refreshed) setSelectedEnquiry(refreshed)
+        }
+      }
       if (appData) setAppointments(appData.appointments || [])
+      if (settingsData?.settings) {
+        const s = settingsData.settings
+        setSettingsForm({
+          companyName: s.companyName || 'Hevan Property',
+          tagline: s.tagline || '',
+          logoUrl: s.logoUrl || '/logo.svg',
+          phone: s.phone || '',
+          whatsappNumber: s.whatsappNumber || '',
+          email: s.email || '',
+          address: s.address || '',
+          officeHours: s.officeHours || '',
+          facebookUrl: s.facebookUrl || '',
+          instagramUrl: s.instagramUrl || '',
+          linkedinUrl: s.linkedinUrl || '',
+          twitterUrl: s.twitterUrl || '',
+          metaTitle: s.metaTitle || '',
+          metaDesc: s.metaDesc || '',
+          termsAndConditions: s.termsAndConditions || '',
+          privacyPolicy: s.privacyPolicy || '',
+        })
+      }
     } catch (e) {
       console.error(e)
     } finally {
@@ -162,6 +218,73 @@ export default function AdminPage() {
       }
     } catch (e) {
       console.error(e)
+    }
+  }
+
+  const handleSendEnquiryReply = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!selectedEnquiry || !adminReplyText.trim()) return
+    setSendingReply(true)
+    try {
+      const res = await fetch('/api/enquiries', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: selectedEnquiry.id,
+          reply: adminReplyText.trim(),
+        }),
+      })
+      const data = await res.json()
+      if (res.ok && data.enquiry) {
+        setSelectedEnquiry(data.enquiry)
+        setAdminReplyText('')
+        setActionNotice('Reply sent to customer and saved!')
+        setTimeout(() => setActionNotice(null), 3000)
+        loadData()
+      }
+    } catch (err) {
+      console.error(err)
+    } finally {
+      setSendingReply(false)
+    }
+  }
+
+  const handleSaveSettings = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setSavingSettings(true)
+    try {
+      const res = await fetch('/api/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(settingsForm),
+      })
+      if (res.ok) {
+        setActionNotice('Company details, contact info & terms saved!')
+        setTimeout(() => setActionNotice(null), 3500)
+      }
+    } catch (err) {
+      console.error(err)
+    } finally {
+      setSavingSettings(false)
+    }
+  }
+
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setUploadingLogo(true)
+    try {
+      const fd = new FormData()
+      fd.append('file', file)
+      const res = await fetch('/api/upload', { method: 'POST', body: fd })
+      const data = await res.json()
+      if (res.ok && data.url) {
+        setSettingsForm((prev) => ({ ...prev, logoUrl: data.url }))
+      }
+    } catch (err) {
+      console.error(err)
+    } finally {
+      setUploadingLogo(false)
     }
   }
 
@@ -957,17 +1080,32 @@ export default function AdminPage() {
                       <th className="p-3.5">Message</th>
                       <th className="p-3.5">Status</th>
                       <th className="p-3.5">Date</th>
+                      <th className="p-3.5 text-right">Action</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#EAEAEA]">
                     {enquiries.map((enq) => (
                       <tr key={enq.id} className="hover:bg-[#F7F7F7]/60 transition-colors">
                         <td className="p-3.5 font-bold text-[#111111]">
-                          {enq.name}
+                          <div className="flex items-center gap-1.5">
+                            <span>{enq.name}</span>
+                            {enq.source === 'autobot' && (
+                              <span className="px-1.5 py-0.5 bg-[#111111] text-white text-[9px] font-bold uppercase rounded">
+                                Bot
+                              </span>
+                            )}
+                          </div>
                           <span className="block text-[11px] text-[#777777] font-normal">{enq.phone}</span>
                         </td>
                         <td className="p-3.5 text-[#111111] font-semibold">{enq.property?.title || enq.subject}</td>
-                        <td className="p-3.5 text-[#777777] max-w-xs truncate">"{enq.message}"</td>
+                        <td className="p-3.5 text-[#777777] max-w-xs">
+                          <p className="truncate">"{enq.message}"</p>
+                          {enq.adminReply && (
+                            <span className="inline-block mt-1 text-[10px] text-emerald-700 font-semibold">
+                              ✓ Replied
+                            </span>
+                          )}
+                        </td>
                         <td className="p-3.5">
                           <select
                             value={enq.status}
@@ -983,6 +1121,18 @@ export default function AdminPage() {
                           </select>
                         </td>
                         <td className="p-3.5 text-[#777777]">{new Date(enq.createdAt).toLocaleDateString()}</td>
+                        <td className="p-3.5 text-right">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedEnquiry(enq)
+                              setAdminReplyText('')
+                            }}
+                            className="px-3 py-1.5 bg-[#111111] hover:bg-[#303030] text-white text-[11px] font-semibold rounded-lg transition-colors"
+                          >
+                            View & Reply
+                          </button>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -995,7 +1145,14 @@ export default function AdminPage() {
                   <div key={enq.id} className="p-4 bg-[#F7F7F7] rounded-xl border border-[#EAEAEA] space-y-2">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <h4 className="text-xs font-bold text-[#111111]">{enq.name}</h4>
+                        <div className="flex items-center gap-1.5">
+                          <h4 className="text-xs font-bold text-[#111111]">{enq.name}</h4>
+                          {enq.source === 'autobot' && (
+                            <span className="px-1.5 py-0.5 bg-[#111111] text-white text-[9px] font-bold uppercase rounded">
+                              Bot
+                            </span>
+                          )}
+                        </div>
                         <p className="text-[11px] text-[#777777]">{enq.phone}</p>
                       </div>
                       <select
@@ -1013,9 +1170,21 @@ export default function AdminPage() {
                     </div>
                     <p className="text-xs text-[#111111] font-medium">{enq.property?.title || enq.subject}</p>
                     <p className="text-[11px] text-[#777777] italic">"{enq.message}"</p>
-                    <p className="text-[10px] text-[#777777] pt-1 border-t border-[#EAEAEA]">
-                      Received on {new Date(enq.createdAt).toLocaleDateString()}
-                    </p>
+                    <div className="flex items-center justify-between pt-2 border-t border-[#EAEAEA]">
+                      <p className="text-[10px] text-[#777777]">
+                        {new Date(enq.createdAt).toLocaleDateString()} {enq.adminReply ? '• ✓ Replied' : ''}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedEnquiry(enq)
+                          setAdminReplyText('')
+                        }}
+                        className="px-3 py-1 bg-[#111111] text-white text-[11px] font-semibold rounded-lg"
+                      >
+                        View & Reply
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -1076,18 +1245,61 @@ export default function AdminPage() {
 
           {/* TAB 7: SETTINGS */}
           {activeTab === 'settings' && (
-            <div className="bg-white rounded-2xl border border-[#EAEAEA] p-5 sm:p-8 shadow-sm space-y-6 max-w-2xl">
+            <form onSubmit={handleSaveSettings} className="bg-white rounded-2xl border border-[#EAEAEA] p-5 sm:p-8 shadow-sm space-y-6 max-w-3xl">
               <div>
-                <h2 className="text-xl sm:text-2xl font-extrabold text-[#111111] tracking-tight">Website & System Configuration</h2>
-                <p className="text-xs text-[#777777] mt-0.5">Manage company details, contact lines, and SEO parameters.</p>
+                <h2 className="text-xl sm:text-2xl font-extrabold text-[#111111] tracking-tight">Company Details, Contact & Terms</h2>
+                <p className="text-xs text-[#777777] mt-0.5">Changes update the live Contact Us page, Footer, and Terms & Conditions across the platform.</p>
               </div>
 
-              <div className="space-y-4 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                 <div>
                   <label className="block font-semibold text-[#111111] uppercase mb-1.5">Company Name</label>
                   <input
                     type="text"
-                    defaultValue="Hevan Property"
+                    value={settingsForm.companyName}
+                    onChange={(e) => setSettingsForm({ ...settingsForm, companyName: e.target.value })}
+                    className="w-full px-3.5 py-2.5 bg-[#F7F7F7] border border-[#EAEAEA] rounded-xl font-medium text-[#111111]"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-[#111111] uppercase mb-1.5">Brand Tagline</label>
+                  <input
+                    type="text"
+                    value={settingsForm.tagline}
+                    onChange={(e) => setSettingsForm({ ...settingsForm, tagline: e.target.value })}
+                    className="w-full px-3.5 py-2.5 bg-[#F7F7F7] border border-[#EAEAEA] rounded-xl font-medium text-[#111111]"
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="block font-semibold text-[#111111] uppercase mb-1.5">Company Logo URL / Upload</label>
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                    {settingsForm.logoUrl && (
+                      <div className="h-11 px-3 rounded-xl border border-[#EAEAEA] bg-[#F7F7F7] flex items-center justify-center shrink-0">
+                        <img src={settingsForm.logoUrl} alt="Company logo" className="h-7 w-auto object-contain" />
+                      </div>
+                    )}
+                    <input
+                      type="text"
+                      value={settingsForm.logoUrl}
+                      onChange={(e) => setSettingsForm({ ...settingsForm, logoUrl: e.target.value })}
+                      placeholder="/logo.svg or https://..."
+                      className="flex-1 w-full px-3.5 py-2.5 bg-[#F7F7F7] border border-[#EAEAEA] rounded-xl font-medium text-[#111111]"
+                    />
+                    <label className="px-4 py-2.5 bg-[#F7F7F7] hover:bg-[#EAEAEA] border border-[#EAEAEA] rounded-xl font-semibold cursor-pointer shrink-0">
+                      {uploadingLogo ? 'Uploading...' : 'Upload Logo'}
+                      <input type="file" accept="image/*" onChange={handleLogoUpload} className="hidden" />
+                    </label>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-[#111111] uppercase mb-1.5">Primary Phone</label>
+                  <input
+                    type="text"
+                    value={settingsForm.phone}
+                    onChange={(e) => setSettingsForm({ ...settingsForm, phone: e.target.value })}
                     className="w-full px-3.5 py-2.5 bg-[#F7F7F7] border border-[#EAEAEA] rounded-xl font-medium text-[#111111]"
                   />
                 </div>
@@ -1095,33 +1307,245 @@ export default function AdminPage() {
                   <label className="block font-semibold text-[#111111] uppercase mb-1.5">WhatsApp Concierge Number</label>
                   <input
                     type="text"
-                    defaultValue="+91 98200 12345"
+                    value={settingsForm.whatsappNumber}
+                    onChange={(e) => setSettingsForm({ ...settingsForm, whatsappNumber: e.target.value })}
+                    className="w-full px-3.5 py-2.5 bg-[#F7F7F7] border border-[#EAEAEA] rounded-xl font-medium text-[#111111]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-[#111111] uppercase mb-1.5">Support / Contact Email</label>
+                  <input
+                    type="email"
+                    value={settingsForm.email}
+                    onChange={(e) => setSettingsForm({ ...settingsForm, email: e.target.value })}
                     className="w-full px-3.5 py-2.5 bg-[#F7F7F7] border border-[#EAEAEA] rounded-xl font-medium text-[#111111]"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-[#111111] uppercase mb-1.5">Official Address</label>
+                  <label className="block font-semibold text-[#111111] uppercase mb-1.5">Office Hours</label>
                   <input
                     type="text"
-                    defaultValue="Tower 4, Level 18, One World Center, Lower Parel, Mumbai 400013"
+                    value={settingsForm.officeHours}
+                    onChange={(e) => setSettingsForm({ ...settingsForm, officeHours: e.target.value })}
                     className="w-full px-3.5 py-2.5 bg-[#F7F7F7] border border-[#EAEAEA] rounded-xl font-medium text-[#111111]"
                   />
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActionNotice('Website settings saved successfully!')
-                    setTimeout(() => setActionNotice(null), 3000)
-                  }}
-                  className="px-6 py-2.5 bg-[#111111] hover:bg-[#303030] text-white font-semibold uppercase rounded-full shadow-sm transition-colors"
-                >
-                  Save Global Settings
-                </button>
+
+                <div className="sm:col-span-2">
+                  <label className="block font-semibold text-[#111111] uppercase mb-1.5">Official Address</label>
+                  <input
+                    type="text"
+                    value={settingsForm.address}
+                    onChange={(e) => setSettingsForm({ ...settingsForm, address: e.target.value })}
+                    className="w-full px-3.5 py-2.5 bg-[#F7F7F7] border border-[#EAEAEA] rounded-xl font-medium text-[#111111]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-[#111111] uppercase mb-1.5">Instagram URL</label>
+                  <input
+                    type="text"
+                    value={settingsForm.instagramUrl}
+                    onChange={(e) => setSettingsForm({ ...settingsForm, instagramUrl: e.target.value })}
+                    className="w-full px-3.5 py-2.5 bg-[#F7F7F7] border border-[#EAEAEA] rounded-xl font-medium text-[#111111]"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-[#111111] uppercase mb-1.5">LinkedIn URL</label>
+                  <input
+                    type="text"
+                    value={settingsForm.linkedinUrl}
+                    onChange={(e) => setSettingsForm({ ...settingsForm, linkedinUrl: e.target.value })}
+                    className="w-full px-3.5 py-2.5 bg-[#F7F7F7] border border-[#EAEAEA] rounded-xl font-medium text-[#111111]"
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="block font-semibold text-[#111111] uppercase mb-1.5">Terms & Conditions</label>
+                  <textarea
+                    rows={6}
+                    value={settingsForm.termsAndConditions}
+                    onChange={(e) => setSettingsForm({ ...settingsForm, termsAndConditions: e.target.value })}
+                    placeholder="Enter your platform Terms & Conditions..."
+                    className="w-full px-3.5 py-2.5 bg-[#F7F7F7] border border-[#EAEAEA] rounded-xl font-medium text-[#111111] leading-relaxed"
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="block font-semibold text-[#111111] uppercase mb-1.5">Privacy Policy</label>
+                  <textarea
+                    rows={4}
+                    value={settingsForm.privacyPolicy}
+                    onChange={(e) => setSettingsForm({ ...settingsForm, privacyPolicy: e.target.value })}
+                    placeholder="Enter your Privacy Policy..."
+                    className="w-full px-3.5 py-2.5 bg-[#F7F7F7] border border-[#EAEAEA] rounded-xl font-medium text-[#111111] leading-relaxed"
+                  />
+                </div>
               </div>
-            </div>
+
+              <button
+                type="submit"
+                disabled={savingSettings}
+                className="px-6 py-2.5 bg-[#111111] hover:bg-[#303030] disabled:opacity-50 text-white text-xs font-semibold uppercase rounded-full shadow-sm transition-colors"
+              >
+                {savingSettings ? 'Saving...' : 'Save Global Settings'}
+              </button>
+            </form>
           )}
         </main>
       </div>
+
+      {/* Enquiry Detail & Reply Modal */}
+      {selectedEnquiry && (
+        <div
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setSelectedEnquiry(null)}
+        >
+          <div
+            className="bg-white rounded-2xl border border-[#EAEAEA] max-w-xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-5 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4 border-b border-[#EAEAEA] pb-4">
+              <div>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-lg font-extrabold text-[#111111]">{selectedEnquiry.name}</h3>
+                  {selectedEnquiry.source === 'autobot' && (
+                    <span className="px-2 py-0.5 bg-[#111111] text-white text-[10px] font-bold uppercase rounded">
+                      Auto-Bot Lead
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-[#777777] mt-0.5">
+                  {selectedEnquiry.phone} {selectedEnquiry.email ? `• ${selectedEnquiry.email}` : ''}
+                </p>
+                <p className="text-xs font-semibold text-[#111111] mt-1">
+                  Property: {selectedEnquiry.property?.title || selectedEnquiry.subject}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedEnquiry(null)}
+                className="p-1.5 rounded-lg hover:bg-[#F7F7F7] text-[#777777]"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Direct Contact Quick Actions */}
+            <div className="flex flex-wrap gap-2">
+              <a
+                href={`tel:${selectedEnquiry.phone}`}
+                className="px-3.5 py-2 bg-[#F7F7F7] hover:bg-[#EAEAEA] border border-[#EAEAEA] rounded-lg text-xs font-semibold text-[#111111]"
+              >
+                Call Customer
+              </a>
+              <a
+                href={`https://wa.me/${selectedEnquiry.phone.replace(/[^0-9]/g, '')}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg text-xs font-semibold text-emerald-800"
+              >
+                WhatsApp Customer
+              </a>
+              {selectedEnquiry.email && (
+                <a
+                  href={`mailto:${selectedEnquiry.email}`}
+                  className="px-3.5 py-2 bg-[#F7F7F7] hover:bg-[#EAEAEA] border border-[#EAEAEA] rounded-lg text-xs font-semibold text-[#111111]"
+                >
+                  Email Customer
+                </a>
+              )}
+            </div>
+
+            {/* Auto-Bot Buying Profile */}
+            {selectedEnquiry.botTranscript && (() => {
+              try {
+                const parsed = JSON.parse(selectedEnquiry.botTranscript)
+                if (!Array.isArray(parsed) || parsed.length === 0) return null
+                return (
+                  <div className="p-4 bg-[#F7F7F7] rounded-xl border border-[#EAEAEA] space-y-2">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#777777]">
+                      Auto-Bot Collected Buying Profile
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {parsed.map((item: any, idx: number) => (
+                        <div key={idx} className="bg-white p-2.5 rounded-lg border border-[#EAEAEA]">
+                          <p className="text-[10px] text-[#777777] font-semibold">{item.question}</p>
+                          <p className="text-xs font-bold text-[#111111] mt-0.5">{item.answer}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )
+              } catch {
+                return null
+              }
+            })()}
+
+            {/* Conversation Thread */}
+            <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[#777777]">
+                Enquiry Conversation
+              </p>
+              {(selectedEnquiry.messages && selectedEnquiry.messages.length > 0
+                ? selectedEnquiry.messages
+                : [{ id: 'init', sender: 'customer', message: selectedEnquiry.message, createdAt: selectedEnquiry.createdAt }]
+              ).map((msg: any) => (
+                <div
+                  key={msg.id}
+                  className={`p-3 rounded-xl text-xs whitespace-pre-line ${
+                    msg.sender === 'admin'
+                      ? 'bg-[#111111] text-white ml-6'
+                      : msg.sender === 'bot'
+                      ? 'bg-[#F0F0F0] text-[#333333] border border-[#EAEAEA]'
+                      : 'bg-[#F7F7F7] text-[#111111] border border-[#EAEAEA] mr-6'
+                  }`}
+                >
+                  <div className="flex items-center justify-between text-[10px] opacity-70 mb-1">
+                    <span className="font-bold uppercase">
+                      {msg.sender === 'admin' ? 'Admin Reply' : msg.sender === 'bot' ? 'Auto-Bot Summary' : selectedEnquiry.name}
+                    </span>
+                    <span>{new Date(msg.createdAt).toLocaleString()}</span>
+                  </div>
+                  <p>{msg.message}</p>
+                </div>
+              ))}
+            </div>
+
+            {/* Admin Reply Box */}
+            <form onSubmit={handleSendEnquiryReply} className="space-y-3 border-t border-[#EAEAEA] pt-4">
+              <label className="block text-xs font-bold uppercase text-[#111111]">
+                Send Reply to Customer
+              </label>
+              <textarea
+                rows={3}
+                value={adminReplyText}
+                onChange={(e) => setAdminReplyText(e.target.value)}
+                placeholder="Write your reply (visible in the customer's My Enquiries dashboard)..."
+                className="w-full px-3.5 py-2.5 bg-[#F7F7F7] border border-[#EAEAEA] rounded-xl text-xs text-[#111111]"
+                required
+              />
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSelectedEnquiry(null)}
+                  className="px-4 py-2 bg-[#F7F7F7] text-[#111111] text-xs font-semibold rounded-lg"
+                >
+                  Close
+                </button>
+                <button
+                  type="submit"
+                  disabled={sendingReply || !adminReplyText.trim()}
+                  className="px-5 py-2 bg-[#111111] hover:bg-[#303030] disabled:opacity-50 text-white text-xs font-semibold rounded-lg"
+                >
+                  {sendingReply ? 'Sending...' : 'Send Reply'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

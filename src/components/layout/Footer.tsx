@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Logo } from '@/components/brand/Logo'
@@ -25,6 +25,16 @@ export function Footer() {
   const [loading, setLoading] = useState(false)
   const [subscribed, setSubscribed] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [company, setCompany] = useState<any>(null)
+
+  useEffect(() => {
+    fetch('/api/settings')
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.settings) setCompany(d.settings)
+      })
+      .catch(console.error)
+  }, [])
 
   // Do not show public footer on Admin or Agent portals
   if (pathname?.startsWith('/admin') || pathname?.startsWith('/agent')) {
@@ -267,27 +277,27 @@ export function Footer() {
               <div className="flex items-start gap-3">
                 <MapPin className="w-4 h-4 text-[#707070] flex-shrink-0 mt-1" />
                 <span className="leading-relaxed">
-                  One World Center, Tower 4, Level 18, Lower Parel, Mumbai 400013
+                  {company?.address || 'One World Center, Tower 4, Level 18, Lower Parel, Mumbai 400013'}
                 </span>
               </div>
 
               <div className="flex items-center gap-3">
                 <Phone className="w-4 h-4 text-[#707070] flex-shrink-0" />
                 <a
-                  href="tel:+919820012345"
+                  href={`tel:${(company?.phone || '+919820012345').replace(/\s+/g, '')}`}
                   className="hover:text-[#111111] hover:underline underline-offset-4 transition-colors"
                 >
-                  +91 98200 12345
+                  {company?.phone || '+91 98200 12345'}
                 </a>
               </div>
 
               <div className="flex items-center gap-3">
                 <Mail className="w-4 h-4 text-[#707070] flex-shrink-0" />
                 <a
-                  href="mailto:concierge@hevanproperty.com"
+                  href={`mailto:${company?.email || 'concierge@hevanproperty.com'}`}
                   className="hover:text-[#111111] hover:underline underline-offset-4 transition-colors"
                 >
-                  concierge@hevanproperty.com
+                  {company?.email || 'concierge@hevanproperty.com'}
                 </a>
               </div>
             </div>
@@ -296,13 +306,13 @@ export function Footer() {
 
         {/* 3. Footer Bottom Section */}
         <div className="mt-14 pt-8 border-t border-[#EAEAEA] flex flex-col sm:flex-row items-center justify-between text-[13px] text-[#707070] gap-4">
-          <p>© {new Date().getFullYear()} Hevan Property. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} {company?.companyName || 'Hevan Property'}. All rights reserved.</p>
           <div className="flex flex-wrap items-center justify-center sm:justify-end gap-x-6 gap-y-2 text-[12px] sm:text-[13px]">
-            <Link href="/about" className="hover:text-[#111111] transition-colors">
+            <Link href="/terms" className="hover:text-[#111111] transition-colors">
               Privacy Policy
             </Link>
-            <Link href="/about" className="hover:text-[#111111] transition-colors">
-              Terms of Service
+            <Link href="/terms" className="hover:text-[#111111] transition-colors">
+              Terms & Conditions
             </Link>
             <Link href="/contact" className="hover:text-[#111111] transition-colors">
               RERA Disclosures

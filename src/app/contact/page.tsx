@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import Link from 'next/link'
 import {
   MapPin,
@@ -25,6 +25,16 @@ export default function ContactPage() {
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [company, setCompany] = useState<any>(null)
+
+  useEffect(() => {
+    fetch('/api/settings')
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.settings) setCompany(d.settings)
+      })
+      .catch(console.error)
+  }, [])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -97,9 +107,9 @@ export default function ContactPage() {
                     <MapPin className="w-4 h-4 stroke-[1.75]" />
                   </div>
                   <div>
-                    <h3 className="font-bold text-charcoal">Mumbai Flagship</h3>
+                    <h3 className="font-bold text-charcoal">{company?.companyName || 'Mumbai Flagship'}</h3>
                     <p className="text-muted text-xs leading-relaxed mt-0.5 font-light">
-                      One World Center, Tower 4, Level 18, Senapati Bapat Marg, Lower Parel, Mumbai 400013
+                      {company?.address || 'One World Center, Tower 4, Level 18, Senapati Bapat Marg, Lower Parel, Mumbai 400013'}
                     </p>
                   </div>
                 </div>
@@ -110,8 +120,8 @@ export default function ContactPage() {
                   </div>
                   <div>
                     <h3 className="font-bold text-charcoal">Private Advisory Line</h3>
-                    <a href="tel:+919820012345" className="text-primary hover:underline text-xs font-semibold block mt-0.5">
-                      +91 98200 12345 / +91 98201 55443
+                    <a href={`tel:${(company?.phone || '+919820012345').replace(/\s+/g, '')}`} className="text-primary hover:underline text-xs font-semibold block mt-0.5">
+                      {company?.phone || '+91 98200 12345'}
                     </a>
                   </div>
                 </div>
@@ -122,8 +132,8 @@ export default function ContactPage() {
                   </div>
                   <div>
                     <h3 className="font-bold text-charcoal">Official Enquiries</h3>
-                    <a href="mailto:concierge@hevanproperty.com" className="text-primary hover:underline text-xs font-semibold block mt-0.5">
-                      concierge@hevanproperty.com
+                    <a href={`mailto:${company?.email || 'concierge@hevanproperty.com'}`} className="text-primary hover:underline text-xs font-semibold block mt-0.5">
+                      {company?.email || 'concierge@hevanproperty.com'}
                     </a>
                   </div>
                 </div>
@@ -135,7 +145,7 @@ export default function ContactPage() {
                   <div>
                     <h3 className="font-bold text-charcoal">Instant WhatsApp Desk</h3>
                     <a
-                      href="https://wa.me/919820012345?text=Hello%20Hevan%20Property"
+                      href={`https://wa.me/${(company?.whatsappNumber || '919820012345').replace(/[^0-9]/g, '')}?text=${encodeURIComponent(`Hello ${company?.companyName || 'Hevan Property'}`)}`}
                       target="_blank"
                       rel="noreferrer"
                       className="text-primary hover:underline text-xs font-semibold block mt-0.5"
@@ -148,7 +158,7 @@ export default function ContactPage() {
 
               <div className="pt-4 border-t border-border flex items-center gap-2 text-xs text-muted">
                 <Clock className="w-3.5 h-3.5 text-muted" />
-                <span>Mon – Sat: 9:30 AM – 7:30 PM IST</span>
+                <span>{company?.officeHours || 'Mon – Sat: 9:30 AM – 7:30 PM IST'}</span>
               </div>
             </div>
 

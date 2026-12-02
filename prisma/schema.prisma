@@ -273,16 +273,29 @@ model Enquiry {
   agentId    String?
   agent      Agent?   @relation(fields: [agentId], references: [id], onDelete: SetNull)
 
-  name       String
-  phone      String
-  email      String?
-  subject    String?
-  message    String
-  status     String   @default("New") // "New", "Contacted", "Interested", "Site Visit Scheduled", "Converted", "Closed"
-  source     String   @default("website")
-  leads      AgentLead[]
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  name          String
+  phone         String
+  email         String?
+  subject       String?
+  message       String
+  botTranscript String?  // JSON string of auto-bot Q&A buying preferences
+  adminReply    String?
+  repliedAt     DateTime?
+  status        String   @default("New") // "New", "Contacted", "Interested", "Site Visit Scheduled", "Converted", "Closed"
+  source        String   @default("website") // "website", "autobot"
+  leads         AgentLead[]
+  messages      EnquiryMessage[]
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model EnquiryMessage {
+  id        String   @id @default(uuid())
+  enquiryId String
+  enquiry   Enquiry  @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  sender    String   // "customer", "admin", "bot"
+  message   String
+  createdAt DateTime @default(now())
 }
 
 model Appointment {
@@ -613,7 +626,10 @@ model WebsiteSetting {
   instagramUrl   String?  @default("https://instagram.com")
   linkedinUrl    String?  @default("https://linkedin.com")
   twitterUrl     String?  @default("https://twitter.com")
-  metaTitle      String   @default("Hevan Property | Luxury Real Estate & Management Platform")
-  metaDesc       String   @default("Discover premier residential, luxury, and commercial properties across top cities.")
-  updatedAt      DateTime @updatedAt
+  metaTitle          String   @default("Hevan Property | Luxury Real Estate & Management Platform")
+  metaDesc           String   @default("Discover premier residential, luxury, and commercial properties across top cities.")
+  officeHours        String   @default("Mon - Sun: 10:00 AM - 7:30 PM IST")
+  termsAndConditions String?
+  privacyPolicy      String?
+  updatedAt          DateTime @updatedAt
 }

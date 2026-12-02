@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { useAuth } from '@/context/AuthContext'
 import { useWishlist } from '@/context/WishlistContext'
 import { PropertyCard } from '@/components/property/PropertyCard'
+import { PropertyAutoBot } from '@/components/property/PropertyAutoBot'
 import {
   Heart,
   Share2,
@@ -544,6 +545,9 @@ export default function PropertyDetailsPage() {
                 </div>
               </div>
             </div>
+
+            {/* Property Buying Assistant Auto-Bot */}
+            <PropertyAutoBot propertyId={property.id} propertyTitle={property.title} />
           </div>
         </div>
 

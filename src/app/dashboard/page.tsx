@@ -45,6 +45,18 @@ export default function UserDashboardPage() {
   const [profileLocation, setProfileLocation] = useState('')
   const [profileEmail, setProfileEmail] = useState('')
   const [saveSuccess, setSaveSuccess] = useState(false)
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({})
+  const [sendingCustomerReply, setSendingCustomerReply] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search)
+      const tab = params.get('tab')
+      if (tab && ['overview', 'properties', 'enquiries', 'appointments', 'wishlist', 'settings'].includes(tab)) {
+        setActiveTab(tab as any)
+      }
+    }
+  }, [])
 
   useEffect(() => {
     if (!isLoading && !user) {
@@ -317,25 +329,123 @@ export default function UserDashboardPage() {
             {/* Enquiries Tab */}
             {activeTab === 'enquiries' && (
               <div className="bg-white rounded-3xl border border-border p-5 sm:p-8 shadow-sm space-y-4">
-                <h3 className="text-base sm:text-lg font-bold text-primary font-sans">
-                  My Inquiries ({myEnquiries.length})
-                </h3>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-base sm:text-lg font-bold text-primary font-sans">
+                      My Property Enquiries & Replies ({myEnquiries.length})
+                    </h3>
+                    <p className="text-xs text-muted">Track your property queries, Auto-Bot summaries, and Admin replies.</p>
+                  </div>
+                </div>
                 {myEnquiries.length === 0 ? (
-                  <p className="text-xs text-muted">No inquiries recorded.</p>
+                  <p className="text-xs text-muted">No inquiries recorded yet.</p>
                 ) : (
-                  <div className="space-y-3">
-                    {myEnquiries.map((enq) => (
-                      <div key={enq.id} className="p-4 sm:p-5 rounded-2xl border border-border bg-[#F9F9F9] space-y-2">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold text-charcoal">{enq.property?.title || 'General Enquiry'}</span>
-                          <span className="px-2.5 py-0.5 bg-primary text-white text-[10px] font-bold uppercase rounded-md">
-                            {enq.status}
-                          </span>
+                  <div className="space-y-4">
+                    {myEnquiries.map((enq) => {
+                      const handleSendFollowUp = async (e: React.FormEvent) => {
+                        e.preventDefault()
+                        const text = (replyDrafts[enq.id] || '').trim()
+                        if (!text) return
+                        setSendingCustomerReply(enq.id)
+                        try {
+                          const res = await fetch('/api/enquiries', {
+                            method: 'PATCH',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ id: enq.id, customerReply: text }),
+                          })
+                          const data = await res.json()
+                          if (res.ok && data.enquiry) {
+                            setMyEnquiries((prev) =>
+                              prev.map((item) => (item.id === enq.id ? data.enquiry : item))
+                            )
+                            setReplyDrafts((prev) => ({ ...prev, [enq.id]: '' }))
+                          }
+                        } catch (err) {
+                          console.error(err)
+                        } finally {
+                          setSendingCustomerReply(null)
+                        }
+                      }
+
+                      return (
+                        <div key={enq.id} className="p-4 sm:p-5 rounded-2xl border border-border bg-[#F9F9F9] space-y-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                              {enq.property?.slug ? (
+                                <Link
+                                  href={`/property/${enq.property.slug}`}
+                                  className="text-xs sm:text-sm font-bold text-primary hover:underline"
+                                >
+                                  {enq.property.title}
+                                </Link>
+                              ) : (
+                                <span className="text-xs sm:text-sm font-bold text-charcoal">
+                                  {enq.subject || 'General Enquiry'}
+                                </span>
+                              )}
+                              <p className="text-[10px] text-muted mt-0.5">
+                                Submitted on {new Date(enq.createdAt).toLocaleDateString()}
+                                {enq.source === 'autobot' ? ' • Via Property Auto-Bot' : ''}
+                              </p>
+                            </div>
+                            <span className="px-2.5 py-0.5 bg-primary text-white text-[10px] font-bold uppercase rounded-md">
+                              {enq.status}
+                            </span>
+                          </div>
+
+                          {/* Conversation Thread */}
+                          <div className="space-y-2 pt-1">
+                            {(enq.messages && enq.messages.length > 0
+                              ? enq.messages
+                              : [{ id: 'init', sender: 'customer', message: enq.message, createdAt: enq.createdAt }]
+                            ).map((msg: any) => (
+                              <div
+                                key={msg.id}
+                                className={`p-3 rounded-xl text-xs whitespace-pre-line ${
+                                  msg.sender === 'admin'
+                                    ? 'bg-[#111111] text-white'
+                                    : msg.sender === 'bot'
+                                    ? 'bg-white border border-border text-charcoal'
+                                    : 'bg-white border border-border text-charcoal'
+                                }`}
+                              >
+                                <div className="flex items-center justify-between text-[10px] opacity-70 mb-1">
+                                  <span className="font-bold uppercase">
+                                    {msg.sender === 'admin'
+                                      ? 'Admin Reply'
+                                      : msg.sender === 'bot'
+                                      ? 'Auto-Bot Summary'
+                                      : 'Your Message'}
+                                  </span>
+                                  <span>{new Date(msg.createdAt).toLocaleString()}</span>
+                                </div>
+                                <p>{msg.message}</p>
+                              </div>
+                            ))}
+                          </div>
+
+                          {/* Customer Follow-up Reply */}
+                          <form onSubmit={handleSendFollowUp} className="flex gap-2 pt-1">
+                            <input
+                              type="text"
+                              value={replyDrafts[enq.id] || ''}
+                              onChange={(e) =>
+                                setReplyDrafts((prev) => ({ ...prev, [enq.id]: e.target.value }))
+                              }
+                              placeholder="Send a follow-up message to Admin..."
+                              className="flex-1 px-3 py-2 bg-white border border-border rounded-xl text-xs text-charcoal"
+                            />
+                            <button
+                              type="submit"
+                              disabled={sendingCustomerReply === enq.id || !(replyDrafts[enq.id] || '').trim()}
+                              className="px-4 py-2 bg-primary hover:bg-[#303030] disabled:opacity-50 text-white text-xs font-semibold rounded-xl transition-colors"
+                            >
+                              {sendingCustomerReply === enq.id ? 'Sending...' : 'Reply'}
+                            </button>
+                          </form>
                         </div>
-                        <p className="text-xs text-charcoal font-light leading-relaxed">"{enq.message}"</p>
-                        <p className="text-[10px] text-muted">Submitted on {new Date(enq.createdAt).toLocaleDateString()}</p>
-                      </div>
-                    ))}
+                      )
+                    })}
                   </div>
                 )}
               </div>
